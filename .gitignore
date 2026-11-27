@@ -1,0 +1,4 @@
+_src/pdp_cache/
+_src/catalog_raw.json
+_src/pdp.html
+__pycache__/

@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Specialized Bike Finder</title>
+<style>
+  /* Lightweight in-store kiosk for a portrait touch screen.
+     Everything is local: no web fonts, no frameworks, no tracking.
+     All sizes are in rem; 1rem = 1/54 of the screen width (20px on a 1080px-wide screen). */
+  :root {
+    --ink: #111; --muted: #6b6b6b; --line: #e3e3e3; --bg: #fff; --soft: #f4f4f4;
+    --red: #d8262f;
+    --font: "Helvetica Neue", Helvetica, Roboto, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { font-size: calc(100vw / 54); }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font-family: var(--font);
+    overflow: hidden; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  img { display: block; -webkit-user-drag: none; }
+
+  .app { display: flex; flex-direction: column; height: 100%; }
+
+  /* ---- Header ---- */
+  header { flex: none; padding: 2.2rem 2.4rem 1.4rem; display: flex; align-items: center; justify-content: space-between; gap: 2rem; }
+  header .logo { height: 1.7rem; width: auto; }
+  .store { text-align: right; }
+  .store b { display: block; font-size: 1.3rem; letter-spacing: .02em; }
+  .store span { font-size: .8rem; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
+
+  /* ---- Category tabs ---- */
+  .tabs { flex: none; display: flex; gap: .5rem; padding: 0 2.4rem 1.2rem; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar, .chips::-webkit-scrollbar, .thumbs::-webkit-scrollbar, .addons::-webkit-scrollbar { display: none; }
+  .tab { flex: 1 0 auto; padding: 1rem 1.2rem; border-radius: 99rem; background: var(--soft); font-size: 1.05rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .04em; }
+  .tab.on { background: var(--ink); color: #fff; }
+
+  /* ---- Family chips + sort ---- */
+  .bar { flex: none; display: flex; align-items: center; gap: 1rem; padding: 0 2.4rem 1.2rem; border-bottom: 1px solid var(--line); }
+  .chips { flex: 1; min-width: 0; display: flex; gap: .5rem; overflow-x: auto; scrollbar-width: none; }
+  .chip { flex: none; padding: .7rem 1.2rem; border: 2px solid var(--line); border-radius: 99rem; font-size: .95rem; font-weight: 600; }
+  .chip.on { border-color: var(--ink); background: var(--ink); color: #fff; }
+  .sort { flex: none; padding: .7rem 1.1rem; font-size: .95rem; font-weight: 700; border: 2px solid var(--ink); border-radius: 99rem; }
+  .count { flex: none; font-size: .9rem; color: var(--muted); }
+
+  /* ---- Grid ---- */
+  main { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 1.6rem 2.4rem 2.4rem; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.6rem; }
+  .card { text-align: left; background: var(--soft); border-radius: 1.2rem; overflow: hidden; display: flex; flex-direction: column;
+    content-visibility: auto; contain-intrinsic-size: 24.5rem 33rem; }
+  .card:active { opacity: .7; }
+  .card .pic { position: relative; background: #fff; aspect-ratio: 1; }
+  .card .pic img { width: 100%; height: 100%; object-fit: contain; }
+  .badge { position: absolute; top: 1rem; left: 1rem; background: var(--ink); color: #fff; font-size: .75rem; font-weight: 700;
+    letter-spacing: .12em; padding: .4rem .7rem; border-radius: .3rem; }
+  .badge.new { background: var(--red); }
+  .card .txt { padding: 1.2rem 1.3rem 1.4rem; display: flex; flex-direction: column; gap: .6rem; flex: 1; }
+  .card .name { font-size: 1.2rem; font-weight: 700; line-height: 1.25; }
+  .card .price { font-size: 1.15rem; margin-top: auto; }
+  .dots { display: flex; gap: .4rem; }
+  .dots i { width: 1.1rem; height: 1.1rem; border-radius: 50%; border: 1px solid rgb(0 0 0 / .2); }
+  .empty { padding: 6rem 0; text-align: center; color: var(--muted); font-size: 1.3rem; }
+
+  /* ---- Home page ---- */
+  .app.home .tabs, .app.home .bar { display: none; }
+  .app.home main { padding: 0; }
+  .home-view { display: none; }
+  .app.home .home-view { display: block; }
+  .app.home .grid { display: none; }
+  .hero { position: relative; background: #0d0d0d; color: #fff; }
+  .hero img { width: 100%; aspect-ratio: 1600 / 676; object-fit: cover; }
+  .hero .copy { padding: 2.2rem 2.4rem 2.6rem; }
+  .hero h1 { margin: 0 0 .7rem; font-size: 3.2rem; line-height: 1.02; text-transform: uppercase; font-style: italic; letter-spacing: -.01em; }
+  .hero p { margin: 0 0 1.8rem; font-size: 1.3rem; line-height: 1.45; color: rgb(255 255 255 / .75); }
+  .hero .go { background: #fff; color: var(--ink); border-radius: 99rem; padding: 1.3rem 2.4rem; font-size: 1.15rem; font-weight: 700;
+    letter-spacing: .12em; text-transform: uppercase; }
+  .home-h { margin: 2.6rem 2.4rem 1.2rem; font-size: 1.05rem; letter-spacing: .18em; text-transform: uppercase; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 0 2.4rem; }
+  .tile { position: relative; aspect-ratio: 1; border-radius: 1.2rem; overflow: hidden; background: #222; color: #fff; text-align: left; }
+  .tile img { width: 100%; height: 100%; object-fit: cover; }
+  .tile::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgb(0 0 0 / 0) 45%, rgb(0 0 0 / .65) 100%); }
+  .tile .lbl { position: absolute; left: 1.4rem; right: 1.4rem; bottom: 1.3rem; z-index: 1; }
+  .tile b { display: block; font-size: 2rem; font-style: italic; text-transform: uppercase; letter-spacing: -.01em; }
+  .tile span { font-size: 1rem; color: rgb(255 255 255 / .85); }
+  .tile.dark { background: #111; display: flex; align-items: center; justify-content: center; }
+  .tile.dark::after { display: none; }
+  .tile.dark .big { font-size: 2.6rem; font-weight: 700; font-style: italic; text-transform: uppercase; text-align: center; line-height: 1.05; padding: 0 1rem; }
+  .tile.dark .big small { display: block; font-size: 1rem; font-weight: 400; font-style: normal; letter-spacing: .12em; margin-top: .8rem; color: rgb(255 255 255 / .7); }
+  .tile.sworks { background: #fff; border: 2px solid var(--ink); color: var(--ink); }
+  .tile.sworks::after { display: none; }
+  .tile.sworks img { height: 72%; object-fit: contain; margin-top: 4%; }
+  .tile.sworks .lbl { bottom: 1.2rem; }
+  .tile.sworks span { color: var(--muted); }
+  .rail { display: flex; gap: 1rem; overflow-x: auto; scrollbar-width: none; padding: 0 2.4rem 2.6rem; }
+  .rail::-webkit-scrollbar { display: none; }
+  .rail .card { flex: none; width: 19rem; }
+  .homebtn { flex: 0 0 auto !important; }
+
+  /* ---- Footer ---- */
+  footer { flex: none; background: #000; color: #fff; display: flex; align-items: center; justify-content: center;
+    padding: 1.1rem 2.4rem; font-size: .85rem; letter-spacing: .12em; text-transform: uppercase; }
+  footer .by { display: flex; align-items: center; gap: .9rem; color: rgb(255 255 255 / .7); }
+  footer .by img { height: 2.2rem; }
+
+  /* ---- Product detail sheet ---- */
+  .sheet { position: fixed; inset: 0; background: #fff; transform: translateY(100%); transition: transform .28s ease-out;
+    display: flex; flex-direction: column; z-index: 10; }
+  .sheet.open { transform: none; }
+  .sheet .top { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 1.4rem 2.4rem; border-bottom: 1px solid var(--line); }
+  .sheet .top img { height: 1.4rem; }
+  .close { width: 4.2rem; height: 4.2rem; border-radius: 50%; background: var(--ink); color: #fff; font-size: 2.2rem; line-height: 1; }
+  .sheet .body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 2.4rem 3rem; }
+
+  /* gallery */
+  .gallery { position: relative; margin: 0 -2.4rem; background: #fff; aspect-ratio: 1; overflow: hidden; touch-action: pan-y; }
+  .gallery img { width: 100%; height: 100%; object-fit: contain; }
+  .gnav { position: absolute; top: 50%; margin-top: -2.4rem; width: 4.8rem; height: 4.8rem; border-radius: 50%;
+    background: rgb(255 255 255 / .9); border: 2px solid var(--line); font-size: 2rem; line-height: 1; }
+  .gnav.prev { left: 1.4rem; } .gnav.next { right: 1.4rem; }
+  .gcount { position: absolute; bottom: 1.2rem; right: 2.4rem; font-size: .9rem; color: var(--muted); letter-spacing: .1em; }
+  .thumbs { display: flex; gap: .8rem; overflow-x: auto; scrollbar-width: none; padding: 1rem 0 .4rem; }
+  .thumb { flex: none; width: 7rem; height: 7rem; border: 2px solid var(--line); border-radius: .8rem; overflow: hidden; background: #fff; }
+  .thumb img { width: 100%; height: 100%; object-fit: contain; }
+  .thumb.on { border-color: var(--ink); }
+
+  .d-fam { margin-top: 1.6rem; font-size: .95rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+  .d-name { font-size: 2.5rem; line-height: 1.1; margin: .4rem 0 .6rem; }
+  .d-pitch { font-size: 1.3rem; line-height: 1.4; margin: 0 0 1rem; font-weight: 600; }
+  .d-price { font-size: 1.9rem; font-weight: 700; }
+  .d-price small { font-size: .8rem; font-weight: 400; color: var(--muted); letter-spacing: .08em; margin-left: .6rem; }
+
+  /* option groups */
+  .opt { margin-top: 2rem; }
+  .opt h4 { margin: 0 0 .9rem; font-size: .95rem; letter-spacing: .14em; text-transform: uppercase; }
+  .opt h4 span { font-weight: 400; letter-spacing: .02em; text-transform: none; color: var(--muted); margin-left: .5rem; font-size: 1.05rem; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 1rem; }
+  .sw { width: 3.8rem; height: 3.8rem; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 0 0 2px var(--line); }
+  .sw.on { box-shadow: 0 0 0 3px var(--ink); }
+  .trims { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+  .trim { text-align: left; border: 2px solid var(--line); border-radius: 1rem; padding: 1.1rem 1.2rem; }
+  .trim b { display: block; font-size: 1.2rem; }
+  .trim span { display: block; font-size: 1rem; color: var(--muted); margin: .25rem 0 .5rem; }
+  .trim i { font-style: normal; font-size: 1.05rem; font-weight: 700; }
+  .trim.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .sizes { display: flex; flex-wrap: wrap; gap: .7rem; }
+  .size { min-width: 5.2rem; padding: .9rem 1.2rem; border: 2px solid var(--line); border-radius: .8rem; font-size: 1.1rem; font-weight: 700; }
+  .size.on { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  /* info tabs */
+  .itabs { display: flex; margin-top: 2.4rem; border-bottom: 2px solid var(--line); }
+  .itab { flex: 1; padding: 1.2rem 0; font-size: 1.1rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--muted);
+    border-bottom: 4px solid transparent; margin-bottom: -2px; }
+  .itab.on { color: var(--ink); border-color: var(--ink); }
+  .ipane { padding-top: 1.4rem; }
+  .d-desc { font-size: 1.15rem; line-height: 1.55; color: #333; margin: 0 0 1.4rem; white-space: pre-line; }
+  .specs { margin: 0; }
+  .specs div { display: grid; grid-template-columns: 12rem 1fr; gap: 1.2rem; padding: 1rem 0; border-bottom: 1px solid var(--line); font-size: 1.05rem; line-height: 1.4; }
+  .specs dt { font-weight: 700; text-transform: uppercase; letter-spacing: .05em; font-size: .85rem; padding-top: .15rem; }
+  .specs dd { margin: 0; }
+  .grp { border-bottom: 1px solid var(--line); }
+  .grp > button { width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 1.3rem 0; font-size: 1.2rem; font-weight: 700; }
+  .grp > button::after { content: "+"; font-size: 1.8rem; font-weight: 400; }
+  .grp.open > button::after { content: "\2212"; }
+  .grp .specs { display: none; padding-bottom: 1rem; }
+  .grp.open .specs { display: block; }
+  .grp .specs div:last-child { border-bottom: 0; }
+  .geo-note { font-size: 1rem; color: var(--muted); margin: 0 0 1rem; }
+  .muted { color: var(--muted); font-size: 1.05rem; }
+
+  /* add-ons */
+  .addons { display: flex; gap: 1rem; overflow-x: auto; scrollbar-width: none; }
+  .addon { flex: none; width: 15rem; text-align: left; border: 2px solid var(--line); border-radius: 1rem; overflow: hidden; position: relative; }
+  .addon img { width: 100%; aspect-ratio: 1; object-fit: contain; background: #fff; }
+  .addon div { padding: .8rem 1rem 1rem; }
+  .addon b { display: block; font-size: 1rem; line-height: 1.3; }
+  .addon span { display: block; font-size: 1rem; margin-top: .4rem; }
+  .addon .tick { position: absolute; top: .8rem; right: .8rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; border: 2px solid var(--line);
+    background: #fff; font-size: 1.3rem; line-height: 2rem; text-align: center; color: transparent; }
+  .addon.on { border-color: var(--ink); }
+  .addon.on .tick { background: var(--ink); border-color: var(--ink); color: #fff; }
+
+  /* build summary bar */
+  .buildbar { flex: none; display: flex; align-items: center; gap: 1.4rem; padding: 1.2rem 2.4rem; background: var(--ink); color: #fff; }
+  .buildbar .sum { flex: 1; min-width: 0; }
+  .buildbar .sum small { display: block; font-size: .85rem; color: rgb(255 255 255 / .65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .buildbar .sum b { font-size: 1.7rem; }
+  .buildbar button { flex: none; background: #fff; color: var(--ink); border-radius: 99rem; padding: 1.1rem 1.8rem; font-size: 1.05rem; font-weight: 700;
+    letter-spacing: .08em; text-transform: uppercase; }
+
+  /* summary modal */
+  .modal { position: fixed; inset: 0; z-index: 15; background: rgb(0 0 0 / .6); display: none; align-items: flex-end; }
+  .modal.on { display: flex; }
+  .modal .panel { width: 100%; background: #fff; border-radius: 2rem 2rem 0 0; padding: 2.4rem; max-height: 88%; overflow-y: auto; }
+  .modal h2 { margin: 0 0 .4rem; font-size: 2rem; }
+  .modal .lines div { display: flex; justify-content: space-between; gap: 1.4rem; padding: 1rem 0; border-bottom: 1px solid var(--line); font-size: 1.15rem; }
+  .modal .lines div span:last-child { flex: none; font-weight: 700; }
+  .modal .total { display: flex; justify-content: space-between; font-size: 1.6rem; font-weight: 700; padding: 1.4rem 0; }
+  .scan { display: flex; align-items: center; gap: 2rem; background: var(--soft); border-radius: 1.2rem; padding: 1.6rem; margin-top: 1rem; }
+  .scan img { width: 11rem; height: 11rem; background: #fff; image-rendering: pixelated; flex: none; }
+  .scan b { display: block; font-size: 1.4rem; margin-bottom: .5rem; }
+  .scan p { margin: 0; font-size: 1.05rem; line-height: 1.45; color: #444; }
+  .modal .done { width: 100%; margin-top: 1.6rem; background: var(--ink); color: #fff; border-radius: 99rem; padding: 1.4rem; font-size: 1.2rem; font-weight: 700;
+    letter-spacing: .1em; text-transform: uppercase; }
+
+  /* ---- Attract / screensaver ---- */
+  .attract { position: fixed; inset: 0; background: #fff; z-index: 20; display: none; flex-direction: column; }
+  .attract.on { display: flex; }
+  .attract .alogo { flex: none; padding: 4rem 3rem 0; }
+  .attract .alogo img { height: 2.2rem; }
+  .attract .astore { margin-top: 1rem; font-size: 1rem; letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+  .slides { position: relative; flex: 1; }
+  .slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 3rem;
+    opacity: 0; transition: opacity 1s; }
+  .slide.on { opacity: 1; }
+  .slide img { width: 100%; aspect-ratio: 1; object-fit: contain; }
+  .slide .cat { font-size: 1rem; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; color: var(--red); margin-top: 1rem; }
+  .slide .nm { font-size: 2.8rem; font-weight: 700; line-height: 1.1; margin: .6rem 0; }
+  .slide .pr { font-size: 1.6rem; }
+  .touch { flex: none; margin: 0 3rem 4rem; background: var(--ink); color: #fff; text-align: center; border-radius: 99rem;
+    padding: 1.8rem; font-size: 1.6rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
+</style>
+</head>
+<body>
+<div class="app home" id="app">
+  <header>
+    <button id="logoHome" aria-label="Home"><img class="logo" src="logo-black.svg" alt="Specialized"></button>
+    <div class="store"><b id="storeName"></b><span id="storeTag"></span></div>
+  </header>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="bar">
+    <div class="chips" id="chips"></div>
+    <span class="count" id="count"></span>
+    <button class="sort" id="sort"></button>
+  </div>
+  <main id="main">
+    <div class="home-view" id="homeView"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+  <footer>
+    <span class="by">Powered by <img src="retailhq-logo-white.png" alt="RetailHQ"></span>
+  </footer>
+</div>
+
+<section class="sheet" id="sheet">
+  <div class="top"><img src="logo-black.svg" alt=""><button class="close" id="close" aria-label="Close">&times;</button></div>
+  <div class="body" id="sheetBody"></div>
+  <div class="buildbar">
+    <div class="sum"><small id="buildLine"></small><b id="buildTotal"></b></div>
+    <button id="showBuild">My build</button>
+  </div>
+</section>
+
+<section class="modal" id="modal"><div class="panel" id="modalPanel"></div></section>
+
+<section class="attract" id="attract">
+  <div class="alogo"><img src="logo-black.svg" alt="Specialized"><div class="astore" id="attractStore"></div></div>
+  <div class="slides"><div class="slide" id="slideA"></div><div class="slide" id="slideB"></div></div>
+  <div class="touch">Touch to explore bikes</div>
+</section>
+
+<script src="data.js"></script>
+<script>
+/* ---- Store settings (or pass ?store=Name&tag=Text in the URL) ---- */
+const params = new URLSearchParams(location.search);
+const STORE = {
+  name: params.get("store") || "Specialized Somerset West",
+  tag:  params.get("tag")   || "Authorised Specialized Retailer",
+  idleSeconds: +(params.get("idle") || 90),   // back to the screensaver after this long untouched
+  slideSeconds: 6,
+};
+
+const C = window.CATALOG;
+const BY_ID = Object.fromEntries(C.bikes.map(b => [b.id, b]));
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+/* Swatches can be two-tone ("#191718::#909FA0"): draw them half and half */
+const swatchBg = s => { const c = String(s || "#999").split("::").map(esc); return c.length > 1 ? `linear-gradient(135deg, ${c[0]} 50%, ${c[1]} 50%)` : c[0]; };
+const money = p => p ? "R" + Math.round(p).toLocaleString("en-US") : "Ask in store";
+const catName = Object.fromEntries(C.categories);
+const state = { cat: "all", fam: null, sort: "high" };
+
+$("storeName").textContent = STORE.name;
+$("storeTag").textContent = STORE.tag;
+$("attractStore").textContent = STORE.name;
+
+/* =================== Browse =================== */
+function drawTabs() {
+  const tabs = [["all", "All"], ...C.categories];
+  $("tabs").innerHTML = `<button class="tab homebtn" data-cat="home" aria-label="Home">&#8962; Home</button>` +
+    tabs.map(([k, n]) => `<button class="tab${state.cat === k && !state.sworks ? " on" : ""}" data-cat="${k}">${n}</button>`).join("");
+}
+$("tabs").onclick = e => {
+  const b = e.target.closest(".tab"); if (!b) return;
+  if (b.dataset.cat === "home") return showHome();
+  state.cat = b.dataset.cat; state.fam = null; state.sworks = false; drawAll();
+};
+
+function inCat(b) { return state.cat === "all" || b.cats.includes(state.cat); }
+function drawChips() {
+  const fams = [...new Set(C.bikes.filter(b => inCat(b) && (!state.sworks || b.sworks)).map(b => b.family).filter(Boolean))].sort();
+  $("chips").innerHTML = `<button class="chip${state.fam ? "" : " on"}" data-fam="">All</button>` +
+    fams.map(f => `<button class="chip${state.fam === f ? " on" : ""}" data-fam="${esc(f)}">${esc(f)}</button>`).join("");
+}
+$("chips").onclick = e => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  state.fam = b.dataset.fam || null; drawChips(); drawGrid();
+};
+$("sort").onclick = () => { state.sort = state.sort === "high" ? "low" : "high"; drawGrid(); };
+
+function visible() {
+  const list = C.bikes.filter(b => inCat(b) && (!state.fam || b.family === state.fam) && (!state.sworks || b.sworks));
+  list.sort((a, b) => state.sort === "high" ? (b.price || 0) - (a.price || 0) : (a.price || 9e9) - (b.price || 9e9));
+  return list;
+}
+function cardHtml(b) {
+  return `
+    <button class="card" data-id="${b.id}">
+      <div class="pic">
+        <img src="${b.colors[0].s}" alt="" width="480" height="480" loading="lazy" decoding="async">
+        ${b.sworks ? '<span class="badge">S-WORKS</span>' : b.year >= 2027 ? '<span class="badge new">NEW</span>' : ""}
+      </div>
+      <div class="txt">
+        <div class="name">${esc(b.name)}</div>
+        ${b.colors.length > 1 ? `<div class="dots">${b.colors.map(c => `<i style="background:${swatchBg(c.swatch)}"></i>`).join("")}</div>` : ""}
+        <div class="price">${money(b.price)}</div>
+      </div>
+    </button>`;
+}
+function drawGrid() {
+  const list = visible();
+  $("sort").textContent = state.sort === "high" ? "Price ↓" : "Price ↑";
+  $("count").textContent = list.length + (list.length === 1 ? " bike" : " bikes");
+  $("grid").innerHTML = list.length ? list.map(cardHtml).join("") : `<div class="empty">No bikes in this selection.</div>`;
+  $("main").scrollTop = 0;
+}
+$("grid").onclick = e => { const c = e.target.closest(".card"); if (c) openBike(c.dataset.id); };
+function drawAll() { $("app").classList.remove("home"); drawTabs(); drawChips(); drawGrid(); }
+
+/* =================== Home page =================== */
+const TILE_IMG = { road: "home/road.webp", gravel: "home/gravel.webp", mountain: "home/mountain.webp", ebike: "home/ebike.webp", kids: "home/kids.webp" };
+function drawHome() {
+  const count = k => C.bikes.filter(b => b.cats.includes(k)).length;
+  const sw = C.bikes.filter(b => b.sworks);
+  const fresh = C.bikes.filter(b => b.year >= 2027).slice(0, 12);
+  $("homeView").innerHTML = `
+    <section class="hero">
+      <img src="home/hero.webp" alt="" width="1600" height="676">
+      <div class="copy">
+        <h1>Find your<br>Specialized</h1>
+        <p>Explore ${C.bikes.length} bikes at ${esc(STORE.name)}. Choose your colour, build and size, and add the finishing touches.</p>
+        <button class="go" data-go="all">Explore all bikes</button>
+      </div>
+    </section>
+    <h2 class="home-h">Shop by ride</h2>
+    <div class="tiles">
+      ${C.categories.map(([k, n]) => `
+        <button class="tile" data-go="${k}">
+          <img src="${TILE_IMG[k]}" alt="" loading="lazy" decoding="async">
+          <div class="lbl"><b>${n}</b><span>${count(k)} bikes</span></div>
+        </button>`).join("")}
+      ${sw.length ? `<button class="tile sworks" data-go="sworks">
+          <img src="${sw[0].colors[0].s}" alt="" loading="lazy">
+          <div class="lbl"><b>S-Works</b><span>${sw.length} bikes</span></div>
+        </button>` : `<button class="tile dark" data-go="all"><div class="big">All bikes<small>${C.bikes.length} bikes</small></div></button>`}
+    </div>
+    ${fresh.length ? `<h2 class="home-h">New for 2027</h2><div class="rail">${fresh.map(cardHtml).join("")}</div>` : ""}
+  `;
+}
+function showHome() {
+  closeBike(); state.cat = "all"; state.fam = null; state.sworks = false;
+  $("app").classList.add("home");
+  $("main").scrollTop = 0;
+}
+$("homeView").onclick = e => {
+  const c = e.target.closest(".card"); if (c) return openBike(c.dataset.id);
+  const g = e.target.closest("[data-go]"); if (!g) return;
+  const k = g.dataset.go;
+  state.fam = null; state.sworks = k === "sworks"; state.cat = k === "sworks" ? "all" : k;
+  drawAll();
+};
+$("logoHome").onclick = showHome;
+
+/* =================== Bike page (configure) =================== */
+// sel = the shopper's current choices on the open bike
+let sel = null;
+
+function openBike(id, keep) {
+  const b = BY_ID[id]; if (!b) return;
+  // switching build keeps the chosen size (if the new build has it) and the add-ons
+  const prevSize = keep && sel ? sel.size : null;
+  sel = { bike: b, colour: 0, photo: 0, size: null, tab: keep && sel ? sel.tab : "overview", addons: new Set(), open: new Set() };
+  if (prevSize && (b.colors[0].sizes || []).includes(prevSize)) sel.size = prevSize;
+  drawBike();
+  $("sheetBody").scrollTop = 0;
+  $("sheet").classList.add("open");
+}
+function closeBike() { $("sheet").classList.remove("open"); closeModal(); }
+$("close").onclick = closeBike;
+
+function colour() { return sel.bike.colors[sel.colour]; }
+function priceNow() { return colour().price || sel.bike.price; }
+
+function drawBike() {
+  const b = sel.bike, c = colour();
+  const photos = c.photos;
+  const sizes = c.sizes || [];
+  $("sheetBody").innerHTML = `
+    <div class="gallery" id="gallery">
+      <img id="photo" src="${photos[sel.photo].l}" alt="" width="1000" height="1000" decoding="async">
+      ${photos.length > 1 ? `<button class="gnav prev" data-step="-1" aria-label="Previous photo">&#8249;</button>
+                             <button class="gnav next" data-step="1" aria-label="Next photo">&#8250;</button>
+                             <span class="gcount" id="gcount"></span>` : ""}
+    </div>
+    ${photos.length > 1 ? `<div class="thumbs" id="thumbs">${photos.map((p, i) =>
+        `<button class="thumb" data-i="${i}"><img src="${p.t}" alt="" width="200" height="200" loading="lazy"></button>`).join("")}</div>` : ""}
+
+    <div class="d-fam">${esc(b.cats.map(k => catName[k]).join(" · "))}${b.year ? " · " + b.year : ""}</div>
+    <h1 class="d-name">${esc(b.name)}</h1>
+    ${b.pitch || b.subheadline ? `<p class="d-pitch">${esc(b.pitch || b.subheadline)}</p>` : ""}
+    <div class="d-price">${money(priceNow())}<small>RECOMMENDED RETAIL</small></div>
+
+    <div class="opt">
+      <h4>Colour <span id="colourName">${esc(c.name)}</span></h4>
+      <div class="swatches" id="swatches">${b.colors.map((x, i) =>
+        `<button class="sw${i === sel.colour ? " on" : ""}" data-i="${i}" style="background:${swatchBg(x.swatch)}" aria-label="${esc(x.name)}"></button>`).join("")}</div>
+    </div>
+
+    ${b.trims.length ? `<div class="opt">
+      <h4>Build <span>choose your components</span></h4>
+      <div class="trims" id="trims">${b.trims.map(t => { const tb = BY_ID[t.id];
+        return `<button class="trim${t.id === b.id ? " on" : ""}" data-id="${t.id}"><b>${esc(t.title)}</b><span>${esc(t.desc)}</span><i>${money(tb && tb.price)}</i></button>`; }).join("")}</div>
+    </div>` : ""}
+
+    ${sizes.length ? `<div class="opt">
+      <h4>Size <span>${sel.size ? esc(sel.size) : "tap to choose"}</span></h4>
+      <div class="sizes" id="sizes">${sizes.map(s => `<button class="size${s === sel.size ? " on" : ""}" data-s="${esc(s)}">${esc(s)}</button>`).join("")}</div>
+    </div>` : ""}
+
+    <div class="itabs" id="itabs">
+      ${[["overview", "Overview"], ["components", "Components"], ["geometry", "Geometry"]]
+        .filter(([k]) => k !== "geometry" || (b.geo && b.geo.rows.length))
+        .map(([k, n]) => `<button class="itab${sel.tab === k ? " on" : ""}" data-t="${k}">${n}</button>`).join("")}
+    </div>
+    <div class="ipane" id="ipane">${drawPane()}</div>
+
+    ${b.addons.length ? `<div class="opt">
+      <h4>Complete your ride <span>tap to add</span></h4>
+      <div class="addons" id="addons">${b.addons.map(a => `
+        <button class="addon${sel.addons.has(a.id) ? " on" : ""}" data-id="${a.id}">
+          <span class="tick">&#10003;</span>
+          <img src="${a.img}" alt="" width="400" height="400" loading="lazy">
+          <div><b>${esc(a.name)}</b><span>${money(a.price)}</span></div>
+        </button>`).join("")}</div>
+    </div>` : ""}
+  `;
+  updatePhoto();
+  updateBuild();
+}
+
+function drawPane() {
+  const b = sel.bike;
+  if (sel.tab === "components") {
+    if (!b.components.length) return `<p class="muted">Ask our team for the full component list.</p>`;
+    return b.components.map(([g, rows], i) => `
+      <div class="grp${sel.open.has(i) ? " open" : ""}" data-g="${i}">
+        <button>${esc(g)}</button>
+        <dl class="specs">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
+      </div>`).join("");
+  }
+  if (sel.tab === "geometry") {
+    const g = b.geo, sizes = g.sizes;
+    // show the chosen size; match "M - 29" style headers too; default to a middle size
+    let col = sizes.indexOf(sel.size);
+    if (col < 0 && sel.size) col = sizes.findIndex(s => s.split(" ")[0] === sel.size.split(" ")[0]);
+    if (col < 0) col = Math.floor((sizes.length - 1) / 2);
+    return `<p class="geo-note">Geometry for size <b>${esc(sizes[col] || "")}</b>${sel.size ? "" : " (choose a size above to change)"}.</p>
+      <dl class="specs">${g.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v[col] ?? "–")}</dd></div>`).join("")}</dl>`;
+  }
+  return `${b.description ? `<p class="d-desc">${esc(b.description)}</p>` : ""}
+    ${b.specs.length ? `<dl class="specs">${b.specs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}`;
+}
+
+function updatePhoto() {
+  const photos = colour().photos;
+  $("photo").src = photos[sel.photo].l;
+  if ($("gcount")) $("gcount").textContent = `${sel.photo + 1} / ${photos.length}`;
+  document.querySelectorAll("#thumbs .thumb").forEach((t, i) => t.classList.toggle("on", i === sel.photo));
+}
+function stepPhoto(d) {
+  const n = colour().photos.length;
+  sel.photo = (sel.photo + d + n) % n; updatePhoto();
+}
+
+function updateBuild() {
+  const b = sel.bike, picked = b.addons.filter(a => sel.addons.has(a.id));
+  const total = (priceNow() || 0) + picked.reduce((s, a) => s + (a.price || 0), 0);
+  $("buildLine").textContent = [b.name, colour().name, sel.size && "Size " + sel.size, picked.length && `+ ${picked.length} add-on${picked.length > 1 ? "s" : ""}`]
+    .filter(Boolean).join(" · ");
+  $("buildTotal").textContent = priceNow() ? money(total) : "Ask in store";
+}
+
+// one click handler for everything on the bike page
+$("sheetBody").addEventListener("click", e => {
+  const t = e.target;
+  let el;
+  if ((el = t.closest(".gnav"))) return stepPhoto(+el.dataset.step);
+  if ((el = t.closest(".thumb"))) { sel.photo = +el.dataset.i; return updatePhoto(); }
+  if ((el = t.closest(".sw"))) {
+    sel.colour = +el.dataset.i; sel.photo = 0;
+    if (sel.size && !(colour().sizes || []).includes(sel.size)) sel.size = null;
+    const y = $("sheetBody").scrollTop; drawBike(); $("sheetBody").scrollTop = y; return;
+  }
+  if ((el = t.closest(".trim"))) {
+    if (el.dataset.id === sel.bike.id) return;
+    const y = $("sheetBody").scrollTop; openBike(el.dataset.id, true); $("sheetBody").scrollTop = y; return;
+  }
+  if ((el = t.closest(".size"))) {
+    sel.size = sel.size === el.dataset.s ? null : el.dataset.s;
+    const y = $("sheetBody").scrollTop; drawBike(); $("sheetBody").scrollTop = y; return;
+  }
+  if ((el = t.closest(".itab"))) {
+    sel.tab = el.dataset.t;
+    document.querySelectorAll("#itabs .itab").forEach(x => x.classList.toggle("on", x === el));
+    $("ipane").innerHTML = drawPane(); return;
+  }
+  if ((el = t.closest(".grp > button"))) {
+    const g = el.parentNode, i = +g.dataset.g;
+    sel.open.has(i) ? sel.open.delete(i) : sel.open.add(i);
+    g.classList.toggle("open"); return;
+  }
+  if ((el = t.closest(".addon"))) {
+    const id = el.dataset.id;
+    sel.addons.has(id) ? sel.addons.delete(id) : sel.addons.add(id);
+    el.classList.toggle("on"); updateBuild(); return;
+  }
+});
+
+// swipe the gallery left / right
+(() => {
+  let x0 = null;
+  $("sheetBody").addEventListener("pointerdown", e => { if (e.target.closest("#gallery") && !e.target.closest(".gnav")) x0 = e.clientX; });
+  $("sheetBody").addEventListener("pointerup", e => {
+    if (x0 === null) return;
+    const dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > innerWidth * 0.08) stepPhoto(dx < 0 ? 1 : -1);
+  });
+  $("sheetBody").addEventListener("pointercancel", () => { x0 = null; });
+})();
+
+/* ---- "My build" summary ---- */
+$("showBuild").onclick = () => {
+  const b = sel.bike, picked = b.addons.filter(a => sel.addons.has(a.id));
+  const total = (priceNow() || 0) + picked.reduce((s, a) => s + (a.price || 0), 0);
+  $("modalPanel").innerHTML = `
+    <h2>My build</h2>
+    <p class="muted">Show this to our team. We'll check stock and set the bike up for you.</p>
+    <div class="lines">
+      <div><span>${esc(b.name)}</span><span>${money(priceNow())}</span></div>
+      <div><span>Colour: ${esc(colour().name)}</span><span></span></div>
+      <div><span>Size: ${sel.size ? esc(sel.size) : "not chosen yet – we'll help you fit"}</span><span></span></div>
+      ${picked.map(a => `<div><span>${esc(a.name)}</span><span>${money(a.price)}</span></div>`).join("")}
+    </div>
+    <div class="total"><span>Total</span><span>${priceNow() ? money(total) : "Ask in store"}</span></div>
+    <div class="scan">
+      <img src="${b.qr}" alt="" width="290" height="290">
+      <div><b>Take it with you</b><p>Scan to open this bike on specialized.com, with every size, spec and geometry detail.</p></div>
+    </div>
+    <button class="done" id="modalDone">Back to bike</button>`;
+  $("modal").classList.add("on");
+};
+function closeModal() { $("modal").classList.remove("on"); }
+$("modal").addEventListener("click", e => { if (e.target.id === "modal" || e.target.id === "modalDone") closeModal(); });
+
+/* =================== Screensaver =================== */
+const showcase = (() => {
+  const picks = [];
+  for (let round = 0; round < 4; round++)
+    for (const [k] of C.categories) {
+      const b = C.bikes.filter(x => x.cats.includes(k) && !picks.includes(x))[round * 2];
+      if (b) picks.push(b);
+    }
+  return picks;
+})();
+let slideIdx = 0, slideTimer = null, front = "slideA";
+function showSlide() {
+  const b = showcase[slideIdx++ % showcase.length];
+  const back = front === "slideA" ? "slideB" : "slideA";
+  const el = $(back);
+  el.innerHTML = `<img src="${b.colors[0].photos[0].l}" alt=""><div class="cat">${esc(catName[b.cats[0]] || "")}</div>
+    <div class="nm">${esc(b.name)}</div><div class="pr">${money(b.price)}</div>`;
+  const img = el.querySelector("img");
+  const swap = () => { $(front).classList.remove("on"); el.classList.add("on"); front = back; };
+  img.complete ? swap() : (img.onload = img.onerror = swap);
+}
+function startAttract() {
+  state.sort = "high"; showHome();
+  $("attract").classList.add("on");
+  showSlide(); clearInterval(slideTimer); slideTimer = setInterval(showSlide, STORE.slideSeconds * 1000);
+}
+function stopAttract() { $("attract").classList.remove("on"); clearInterval(slideTimer); }
+
+let idleTimer;
+function poke() { clearTimeout(idleTimer); idleTimer = setTimeout(startAttract, STORE.idleSeconds * 1000); }
+$("attract").addEventListener("pointerdown", e => { e.preventDefault(); stopAttract(); poke(); });
+["pointerdown", "touchstart", "scroll", "keydown"].forEach(ev => document.addEventListener(ev, poke, { passive: true, capture: true }));
+document.addEventListener("contextmenu", e => e.preventDefault());
+
+drawHome();
+drawAll();
+showHome();
+startAttract();
+</script>
+</body>
+</html>

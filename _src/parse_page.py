@@ -1,0 +1,10 @@
+import re, json, sys
+html = open(sys.argv[1], encoding="utf-8").read()
+chunks = re.findall(r'self\.__next_f\.push\(\[1,"(.*?)"\]\)</script>', html, re.S)
+text = "".join(json.loads('"' + c + '"') for c in chunks)
+i = text.find('"initialProductData":')
+dec = json.JSONDecoder()
+obj, _ = dec.raw_decode(text, i + len('"initialProductData":'))
+json.dump(obj, open(sys.argv[2], "w", encoding="utf-8"), indent=1)
+print({k: (v if not isinstance(v, list) else len(v)) for k, v in obj.items()})
+print(json.dumps(obj["results"][0], indent=1)[:3000])
