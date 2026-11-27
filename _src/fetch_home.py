@@ -22,7 +22,7 @@ jobs = {"road": card(bikes, "Road"), "gravel": card(bikes, "Gravel"), "mountain"
         "ebike": card(bikes, "Electric"), "kids": card(bikes, "Kids"),
         "hero": card(home, "One Bike to Rule Them All")}
 for name, url in jobs.items():
-    w = 1080 if name != "hero" else 1600
-    data = urllib.request.urlopen(urllib.request.Request(url + f"?w={w}&q=72&fm=webp", headers={"User-Agent": UA}), timeout=60).read()
-    (OUT / f"{name}.webp").write_bytes(data)
+    w = 1600 if name != "hero" else 2400
+    data = urllib.request.urlopen(urllib.request.Request(url + f"?w={w}&q=80&fm=webp", headers={"User-Agent": UA}), timeout=60).read()
+    (OUT / f"{name}_hd.webp").write_bytes(data)
     print(name, len(data) // 1024, "KB", url[-70:])

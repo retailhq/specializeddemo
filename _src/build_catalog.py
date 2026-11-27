@@ -3,7 +3,7 @@
 For every complete bike (framesets left out):
   - product page data: pitch, description, key specs, full component list,
     sizes, geometry, and every colour with all its photos
-  - photos per colour: grid image (480px), gallery images (1000px) and thumbnails (200px), WebP
+  - photos per colour: grid image (800px), HD gallery images (2000px) and thumbnails (320px), WebP
   - QR code to the bike's page on specialized.com/za/en
 Writes ../data.js  (window.CATALOG = {...})
 
@@ -66,21 +66,23 @@ def clean(s):
     return s.strip()
 
 
-def parse_pdp(t):
+def parse_pdp(t, uid):
     ov = value_after(t, "overviewData") or {}
     # This bike's own description sits right before "elevatorPitch"/"endOfLife" in its record;
     # other "description" keys on the page belong to accessories, UI text or spec rows.
     m = re.search(r'"description":("(?:[^"\\]|\\.)*"),"(?:elevatorPitch|endOfLife)"', t)
     desc = json.loads(m.group(1)) if m else (ov.get("overviewSummary") or "")
 
-    # the bike's own colour list is the first "colors" array whose entries carry photos
+    # The bike's own colour list: colour codes end in "-<product id>" and carry photos.
+    # (The page also holds colour lists for suggested accessories, e.g. helmets: skip those.)
     colours = []
-    for m in re.finditer(r'"colors":\[\{"code":"[^"]+",', t):
+    for m in re.finditer(r'"colors":\[\{"code":"[^"]*-' + re.escape(uid) + r'",', t):
         try:
             cand = DEC.raw_decode(t, m.start() + len('"colors":'))[0]
         except ValueError:
             continue
-        if any(c.get("images") for c in cand):
+        cand = [c for c in cand if str(c.get("code", "")).endswith("-" + uid) and c.get("images")]
+        if cand:
             colours = cand
             break
 
@@ -131,6 +133,11 @@ def title(s):
     return re.sub(r"(^|[\s/(-])([a-z])", lambda m: m.group(1) + m.group(2).upper(), str(s or "").lower())
 
 
+def safe(code):
+    """Image code -> file-name-safe stem."""
+    return re.sub(r"[^A-Za-z0-9_-]+", "_", code)[:120]
+
+
 def fetch(job):
     src, dst = job
     if not dst.exists():
@@ -143,7 +150,7 @@ def main():
     for cat in CAT_ORDER:
         for r in raw.get(cat, []):
             n = r["name"].lower()
-            if "frameset" in n or "module" in n:
+            if re.search(r"\bframe(set)?\b|module", n):  # complete bikes only
                 continue
             b = bikes.setdefault(r["uid"], {"r": r, "cats": []})
             if cat not in b["cats"]:
@@ -154,7 +161,7 @@ def main():
 
     jobs, out = [], []
     for uid, b in bikes.items():
-        r, d = b["r"], parse_pdp(texts[uid])
+        r, d = b["r"], parse_pdp(texts[uid], uid)
         swatch_by_code = {s["id"]: s for s in r["swatchesJSON"]}
         colours = []
         for ci, c in enumerate(d["colours"]):
@@ -162,21 +169,24 @@ def main():
             codes = [i["code"] for i in imgs if i.get("code")][:MAX_PHOTOS]
             if not codes:
                 continue
-            stem = f"{uid}_{ci}"
+            # Files are named after Specialized's image code, so a cached file can never
+            # end up shown for a different product.
             photos = []
-            for pi, code in enumerate(codes):
+            for code in codes:
                 base = IMGCDN + code + "?bg=ffffff&fm=webp"
-                jobs.append((base + "&w=1000&h=1000&q=75", IMG / f"{stem}_{pi}_l.webp"))
-                jobs.append((base + "&w=200&h=200&q=70", IMG / f"{stem}_{pi}_t.webp"))
-                photos.append({"l": f"img/{stem}_{pi}_l.webp", "t": f"img/{stem}_{pi}_t.webp"})
-            grid_src = IMGCDN + (c.get("plpImageID") or codes[0]) + "?bg=ffffff&fm=webp&w=480&h=480&q=70"
-            jobs.append((grid_src, IMG / f"{stem}_s.webp"))
+                f = safe(code)
+                jobs.append((base + "&w=2000&h=2000&q=80", IMG / f"{f}_hd.webp"))
+                jobs.append((base + "&w=320&h=320&q=75", IMG / f"{f}_th.webp"))
+                photos.append({"l": f"img/{f}_hd.webp", "t": f"img/{f}_th.webp"})
+            grid_code = c.get("plpImageID") or codes[0]
+            jobs.append((IMGCDN + grid_code + "?bg=ffffff&fm=webp&w=800&h=800&q=78", IMG / f"{safe(grid_code)}_g.webp"))
+            stem = safe(grid_code)
             sw = swatch_by_code.get(c.get("code"), {})
             vals = c.get("colorValues") or []
             swatch = "::".join(vals[:2]) if vals else (sw.get("swatch") or "#999999")
             price = (c.get("colorPrices") or {}).get("minPrice")
             colours.append({"name": title(c.get("colorName") or c.get("displayName")), "swatch": swatch,
-                            "s": f"img/{stem}_s.webp", "photos": photos, "price": price,
+                            "s": f"img/{stem}_g.webp", "photos": photos, "price": price,
                             "sizes": [s.get("name") for s in c.get("sizes") or [] if s.get("name")]})
         if not colours:
             print("skipped (no photos):", r["name"])
@@ -188,8 +198,9 @@ def main():
 
         addons = []
         for a in d["addons"]:
-            jobs.append((IMGCDN + a["img"] + "?bg=ffffff&fm=webp&w=400&h=400&q=70", IMG / f"addon_{a['id']}.webp"))
-            addons.append({k: a[k] for k in ("id", "name", "group", "description", "price")} | {"img": f"img/addon_{a['id']}.webp"})
+            f = safe(a["img"])
+            jobs.append((IMGCDN + a["img"] + "?bg=ffffff&fm=webp&w=600&h=600&q=78", IMG / f"{f}_a.webp"))
+            addons.append({k: a[k] for k in ("id", "name", "group", "description", "price")} | {"img": f"img/{f}_a.webp"})
 
         cats = b["cats"]
         if d["isEbike"] and "ebike" not in cats:

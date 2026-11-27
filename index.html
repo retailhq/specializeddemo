@@ -97,6 +97,55 @@
   .rail .card { flex: none; width: 19rem; }
   .homebtn { flex: 0 0 auto !important; }
 
+  /* ---- Compare ---- */
+  .card { cursor: pointer; }
+  .cmp { display: flex; align-items: center; gap: .6rem; margin-top: .2rem; padding: .55rem .9rem .55rem .6rem; align-self: flex-start;
+    border: 2px solid var(--line); border-radius: 99rem; background: #fff; font-size: .9rem; font-weight: 700; letter-spacing: .04em; }
+  .cmp i { width: 1.5rem; height: 1.5rem; border: 2px solid #999; border-radius: .35rem; font-style: normal; font-size: 1rem; line-height: 1.1rem;
+    text-align: center; color: transparent; }
+  .cmp.on { border-color: var(--ink); }
+  .cmp.on i { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tray { flex: none; display: none; align-items: center; gap: 1rem; padding: 1rem 2.4rem; background: #fff; border-top: 2px solid var(--ink); }
+  .tray.on { display: flex; }
+  .tray .slots { flex: 1; display: flex; gap: .8rem; min-width: 0; }
+  .slot { position: relative; width: 6.4rem; height: 6.4rem; border: 2px solid var(--line); border-radius: .8rem; background: #fff; flex: none; }
+  .slot img { width: 100%; height: 100%; object-fit: contain; }
+  .slot.empty { border-style: dashed; display: flex; align-items: center; justify-content: center; color: #aaa; font-size: .8rem; text-align: center; padding: .3rem; }
+  .slot .x { position: absolute; top: -.8rem; right: -.8rem; width: 2.2rem; height: 2.2rem; border-radius: 50%; background: var(--ink); color: #fff; font-size: 1.3rem; line-height: 1; }
+  .tray .go { background: var(--ink); color: #fff; border-radius: 99rem; padding: 1.2rem 1.8rem; font-size: 1.05rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .tray .go[disabled] { opacity: .35; }
+  .tray .clear { font-size: .95rem; color: var(--muted); text-decoration: underline; padding: .6rem; }
+  .buildbar .cmpbtn { background: transparent; color: #fff; border: 2px solid rgb(255 255 255 / .6); }
+  .buildbar .cmpbtn.on { background: #fff; color: var(--ink); }
+
+  .compare { position: fixed; inset: 0; z-index: 12; background: #fff; display: none; flex-direction: column; }
+  .compare.on { display: flex; }
+  .compare .top { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 1.4rem 2.4rem; border-bottom: 1px solid var(--line); }
+  .compare .top h2 { margin: 0; font-size: 1.6rem; letter-spacing: .08em; text-transform: uppercase; }
+  .compare .tools { flex: none; display: flex; align-items: center; justify-content: space-between; padding: 1rem 2.4rem; background: var(--soft); }
+  .toggle { display: flex; align-items: center; gap: .8rem; font-size: 1.05rem; font-weight: 700; }
+  .toggle i { width: 3.6rem; height: 2rem; border-radius: 99rem; background: #bbb; position: relative; }
+  .toggle i::after { content: ""; position: absolute; top: .25rem; left: .25rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #fff; transition: left .15s; }
+  .toggle.on i { background: var(--ink); }
+  .toggle.on i::after { left: 1.85rem; }
+  .compare .cbody { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .chead { position: sticky; top: 0; z-index: 1; background: #fff; display: grid; gap: 1rem; padding: 1.2rem 2.4rem 1rem; border-bottom: 2px solid var(--ink); }
+  .ccol { position: relative; text-align: left; }
+  .ccol .pic { background: #fff; aspect-ratio: 1; border: 1px solid var(--line); border-radius: .8rem; overflow: hidden; }
+  .ccol .pic img { width: 100%; height: 100%; object-fit: contain; }
+  .ccol b { display: block; font-size: 1.05rem; line-height: 1.25; margin: .7rem 0 .3rem; }
+  .ccol .pr { font-size: 1.1rem; }
+  .ccol .x { position: absolute; top: .4rem; right: .4rem; width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--ink); color: #fff; font-size: 1.4rem; line-height: 1; }
+  .ccol .view { margin-top: .7rem; font-size: .9rem; font-weight: 700; text-decoration: underline; }
+  .csec { padding: 1.6rem 2.4rem .4rem; font-size: 1rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; }
+  .crow { padding: .9rem 2.4rem; border-bottom: 1px solid var(--line); }
+  .crow .k { font-size: .85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin-bottom: .5rem; }
+  .crow .v { display: grid; gap: 1rem; font-size: 1rem; line-height: 1.4; }
+  .crow.diff { background: #fff8e6; }
+  .crow .v .sw-row { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .crow .v .sw-row i { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid rgb(0 0 0 / .2); }
+  .cempty { padding: 6rem 2.4rem; text-align: center; color: var(--muted); font-size: 1.3rem; }
+
   /* ---- Footer ---- */
   footer { flex: none; background: #000; color: #fff; display: flex; align-items: center; justify-content: center;
     padding: 1.1rem 2.4rem; font-size: .85rem; letter-spacing: .12em; text-transform: uppercase; }
@@ -237,6 +286,7 @@
     <div class="home-view" id="homeView"></div>
     <div class="grid" id="grid"></div>
   </main>
+  <div class="tray" id="tray"></div>
   <footer>
     <span class="by">Powered by <img src="retailhq-logo-white.png" alt="RetailHQ"></span>
   </footer>
@@ -247,8 +297,18 @@
   <div class="body" id="sheetBody"></div>
   <div class="buildbar">
     <div class="sum"><small id="buildLine"></small><b id="buildTotal"></b></div>
+    <button id="cmpThis" class="cmpbtn">+ Compare</button>
     <button id="showBuild">My build</button>
   </div>
+</section>
+
+<section class="compare" id="compare">
+  <div class="top"><h2>Compare bikes</h2><button class="close" id="cmpClose" aria-label="Close">&times;</button></div>
+  <div class="tools">
+    <button class="toggle" id="diffOnly"><i></i>Show only differences</button>
+    <span class="muted" id="cmpCount"></span>
+  </div>
+  <div class="cbody" id="cmpBody"></div>
 </section>
 
 <section class="modal" id="modal"><div class="panel" id="modalPanel"></div></section>
@@ -279,6 +339,8 @@ const swatchBg = s => { const c = String(s || "#999").split("::").map(esc); retu
 const money = p => p ? "R" + Math.round(p).toLocaleString("en-US") : "Ask in store";
 const catName = Object.fromEntries(C.categories);
 const state = { cat: "all", fam: null, sort: "high" };
+let compare = [];          // ids of bikes picked for comparison (max 3 on a portrait screen)
+const CMP_MAX = 3;
 
 $("storeName").textContent = STORE.name;
 $("storeTag").textContent = STORE.tag;
@@ -314,8 +376,9 @@ function visible() {
   return list;
 }
 function cardHtml(b) {
+  const on = compare.includes(b.id);
   return `
-    <button class="card" data-id="${b.id}">
+    <div class="card" role="button" data-id="${b.id}">
       <div class="pic">
         <img src="${b.colors[0].s}" alt="" width="480" height="480" loading="lazy" decoding="async">
         ${b.sworks ? '<span class="badge">S-WORKS</span>' : b.year >= 2027 ? '<span class="badge new">NEW</span>' : ""}
@@ -324,28 +387,33 @@ function cardHtml(b) {
         <div class="name">${esc(b.name)}</div>
         ${b.colors.length > 1 ? `<div class="dots">${b.colors.map(c => `<i style="background:${swatchBg(c.swatch)}"></i>`).join("")}</div>` : ""}
         <div class="price">${money(b.price)}</div>
+        <button class="cmp${on ? " on" : ""}" data-cmp="${b.id}"><i>&#10003;</i>Compare</button>
       </div>
-    </button>`;
+    </div>`;
 }
 function drawGrid() {
   const list = visible();
   $("sort").textContent = state.sort === "high" ? "Price ↓" : "Price ↑";
   $("count").textContent = list.length + (list.length === 1 ? " bike" : " bikes");
   $("grid").innerHTML = list.length ? list.map(cardHtml).join("") : `<div class="empty">No bikes in this selection.</div>`;
+  drawTray();
   $("main").scrollTop = 0;
 }
-$("grid").onclick = e => { const c = e.target.closest(".card"); if (c) openBike(c.dataset.id); };
+$("grid").onclick = e => {
+  const k = e.target.closest(".cmp"); if (k) return toggleCompare(k.dataset.cmp);
+  const c = e.target.closest(".card"); if (c) openBike(c.dataset.id);
+};
 function drawAll() { $("app").classList.remove("home"); drawTabs(); drawChips(); drawGrid(); }
 
 /* =================== Home page =================== */
-const TILE_IMG = { road: "home/road.webp", gravel: "home/gravel.webp", mountain: "home/mountain.webp", ebike: "home/ebike.webp", kids: "home/kids.webp" };
+const TILE_IMG = { road: "home/road_hd.webp", gravel: "home/gravel_hd.webp", mountain: "home/mountain_hd.webp", ebike: "home/ebike_hd.webp", kids: "home/kids_hd.webp" };
 function drawHome() {
   const count = k => C.bikes.filter(b => b.cats.includes(k)).length;
   const sw = C.bikes.filter(b => b.sworks);
   const fresh = C.bikes.filter(b => b.year >= 2027).slice(0, 12);
   $("homeView").innerHTML = `
     <section class="hero">
-      <img src="home/hero.webp" alt="" width="1600" height="676">
+      <img src="home/hero_hd.webp" alt="" width="2400" height="1014">
       <div class="copy">
         <h1>Find your<br>Specialized</h1>
         <p>Explore ${C.bikes.length} bikes at ${esc(STORE.name)}. Choose your colour, build and size, and add the finishing touches.</p>
@@ -373,6 +441,7 @@ function showHome() {
   $("main").scrollTop = 0;
 }
 $("homeView").onclick = e => {
+  const cb = e.target.closest(".cmp"); if (cb) return toggleCompare(cb.dataset.cmp);
   const c = e.target.closest(".card"); if (c) return openBike(c.dataset.id);
   const g = e.target.closest("[data-go]"); if (!g) return;
   const k = g.dataset.go;
@@ -492,7 +561,15 @@ function stepPhoto(d) {
   sel.photo = (sel.photo + d + n) % n; updatePhoto();
 }
 
+function updateCmpBtn() {
+  const on = sel && compare.includes(sel.bike.id);
+  $("cmpThis").classList.toggle("on", !!on);
+  $("cmpThis").textContent = on ? "\u2713 Comparing" : "+ Compare";
+}
+$("cmpThis").onclick = () => { if (sel) toggleCompare(sel.bike.id); };
+
 function updateBuild() {
+  updateCmpBtn();
   const b = sel.bike, picked = b.addons.filter(a => sel.addons.has(a.id));
   const total = (priceNow() || 0) + picked.reduce((s, a) => s + (a.price || 0), 0);
   $("buildLine").textContent = [b.name, colour().name, sel.size && "Size " + sel.size, picked.length && `+ ${picked.length} add-on${picked.length > 1 ? "s" : ""}`]
@@ -548,6 +625,99 @@ $("sheetBody").addEventListener("click", e => {
   $("sheetBody").addEventListener("pointercancel", () => { x0 = null; });
 })();
 
+/* =================== Compare =================== */
+let diffOnly = false;
+function toggleCompare(id) {
+  if (compare.includes(id)) compare = compare.filter(x => x !== id);
+  else if (compare.length >= CMP_MAX) { flashTray(); return; }
+  else compare.push(id);
+  syncCompare();
+}
+function syncCompare() {
+  document.querySelectorAll(".cmp").forEach(el => el.classList.toggle("on", compare.includes(el.dataset.cmp)));
+  if (sel) updateCmpBtn();
+  drawTray();
+  if ($("compare").classList.contains("on")) drawCompare();
+}
+function drawTray() {
+  const slots = [];
+  for (let i = 0; i < CMP_MAX; i++) {
+    const b = BY_ID[compare[i]];
+    slots.push(b ? `<div class="slot"><img src="${b.colors[0].s}" alt=""><button class="x" data-rm="${b.id}" aria-label="Remove">&times;</button></div>`
+                 : `<div class="slot empty">Add a bike</div>`);
+  }
+  $("tray").innerHTML = `<div class="slots">${slots.join("")}</div>
+    <button class="clear" data-clear="1">Clear</button>
+    <button class="go" id="cmpGo"${compare.length < 2 ? " disabled" : ""}>Compare ${compare.length}</button>`;
+  $("tray").classList.toggle("on", compare.length > 0);
+}
+function flashTray() {
+  const t = $("tray"); t.style.background = "#fff1c2"; setTimeout(() => t.style.background = "", 600);
+}
+$("tray").onclick = e => {
+  const rm = e.target.closest("[data-rm]"); if (rm) return toggleCompare(rm.dataset.rm);
+  if (e.target.closest("[data-clear]")) { compare = []; return syncCompare(); }
+  if (e.target.closest("#cmpGo") && compare.length >= 2) openCompare();
+};
+
+function openCompare() { closeModal(); drawCompare(); $("compare").classList.add("on"); $("cmpBody").scrollTop = 0; }
+function closeCompare() { $("compare").classList.remove("on"); }
+$("cmpClose").onclick = closeCompare;
+$("diffOnly").onclick = () => { diffOnly = !diffOnly; $("diffOnly").classList.toggle("on", diffOnly); drawCompare(); };
+
+function drawCompare() {
+  const bikes = compare.map(id => BY_ID[id]).filter(Boolean);
+  $("cmpCount").textContent = bikes.length + " of " + CMP_MAX + " bikes";
+  if (bikes.length < 2) {
+    $("cmpBody").innerHTML = `<div class="cempty">Pick at least two bikes to compare.<br><br>Tap <b>Compare</b> on any bike.</div>`;
+    return;
+  }
+  const cols = `grid-template-columns: repeat(${bikes.length}, 1fr)`;
+  const head = `<div class="chead" style="${cols}">${bikes.map(b => `
+      <div class="ccol">
+        <button class="pic" data-open="${b.id}"><img src="${b.colors[0].s}" alt=""></button>
+        <button class="x" data-rm="${b.id}" aria-label="Remove">&times;</button>
+        <b>${esc(b.name)}</b>
+        <div class="pr">${money(b.price)}</div>
+        <button class="view" data-open="${b.id}">View bike</button>
+      </div>`).join("")}</div>`;
+
+  // rows: [label, values[]]; values are HTML strings (already escaped)
+  const row = (label, vals) => {
+    const differs = new Set(vals.map(v => v.replace(/<[^>]+>/g, "").trim().toLowerCase())).size > 1;
+    if (diffOnly && !differs) return "";
+    return `<div class="crow${differs ? " diff" : ""}"><div class="k">${esc(label)}</div>
+      <div class="v" style="${cols}">${vals.map(v => `<div>${v || "–"}</div>`).join("")}</div></div>`;
+  };
+  const section = (title, rows) => { const r = rows.join(""); return r ? `<div class="csec">${esc(title)}</div>${r}` : ""; };
+
+  const overview = [
+    row("Price", bikes.map(b => money(b.price))),
+    row("Category", bikes.map(b => esc(b.cats.map(k => catName[k]).join(", ")))),
+    row("Model year", bikes.map(b => esc(b.year || ""))),
+    row("Colours", bikes.map(b => `<div class="sw-row">${b.colors.map(c => `<i style="background:${swatchBg(c.swatch)}" title="${esc(c.name)}"></i>`).join("")}</div>`)),
+    row("Sizes", bikes.map(b => esc([...new Set(b.colors.flatMap(c => c.sizes || []))].join(", ")))),
+  ];
+  // highlights: union of key-spec labels, in first-seen order
+  const keyLabels = [...new Set(bikes.flatMap(b => b.specs.map(s => s[0])))];
+  const highlights = keyLabels.map(l => row(l, bikes.map(b => esc((b.specs.find(s => s[0] === l) || [])[1] || ""))));
+  // full components: union of groups and parts, in first-seen order
+  const groups = [];
+  for (const b of bikes) for (const [g, rows] of b.components) {
+    let G = groups.find(x => x.name === g); if (!G) groups.push(G = { name: g, parts: [] });
+    for (const [k] of rows) if (!G.parts.includes(k)) G.parts.push(k);
+  }
+  const partVal = (b, g, k) => { const G = b.components.find(x => x[0] === g); const r = G && G[1].find(x => x[0] === k); return r ? esc(r[1]) : ""; };
+  const comp = groups.map(G => section(G.name, G.parts.map(k => row(k, bikes.map(b => partVal(b, G.name, k))))));
+
+  $("cmpBody").innerHTML = head + section("Overview", overview) + section("Highlights", highlights) + comp.join("") +
+    `<div style="height:3rem"></div>`;
+}
+$("cmpBody").addEventListener("click", e => {
+  const rm = e.target.closest("[data-rm]"); if (rm) return toggleCompare(rm.dataset.rm);
+  const o = e.target.closest("[data-open]"); if (o) { closeCompare(); openBike(o.dataset.open); }
+});
+
 /* ---- "My build" summary ---- */
 $("showBuild").onclick = () => {
   const b = sel.bike, picked = b.addons.filter(a => sel.addons.has(a.id));
@@ -594,7 +764,7 @@ function showSlide() {
   img.complete ? swap() : (img.onload = img.onerror = swap);
 }
 function startAttract() {
-  state.sort = "high"; showHome();
+  state.sort = "high"; compare = []; closeCompare(); syncCompare(); showHome();
   $("attract").classList.add("on");
   showSlide(); clearInterval(slideTimer); slideTimer = setInterval(showSlide, STORE.slideSeconds * 1000);
 }
