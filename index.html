@@ -362,8 +362,10 @@
   <div class="touch">Touch to explore bikes</div>
 </section>
 
-<script src="data.js"></script>
-<script src="oakley.js"></script>
+<script>
+  // Load the data files fresh each time the kiosk starts, so updates show without clearing the browser cache
+  document.write('<script src="data.js?t=' + Date.now() + '"><\/script><script src="oakley.js?t=' + Date.now() + '"><\/script>');
+</script>
 <script>
 /* ---- Store settings (or pass ?store=Name&tag=Text in the URL) ---- */
 const params = new URLSearchParams(location.search);
