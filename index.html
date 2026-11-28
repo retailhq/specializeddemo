@@ -192,6 +192,10 @@
   .tryopt p { margin: 0; font-size: 1rem; line-height: 1.45; color: #444; }
   .tryopt ol { text-align: left; margin: .8rem 0 0; padding-left: 1.4rem; font-size: 1rem; line-height: 1.5; color: #333; }
   .tryopt.na { opacity: .45; }
+  .trysingle { display: flex; align-items: center; gap: 2.4rem; background: var(--soft); border-radius: 1.4rem; padding: 2rem; margin: 1.6rem 0 .6rem; }
+  .trysingle img { width: 22rem; height: 22rem; flex: none; background: #fff; image-rendering: pixelated; }
+  .trysingle ol { margin: 0; padding-left: 1.6rem; font-size: 1.3rem; line-height: 1.6; }
+  .trysingle li { margin-bottom: .6rem; }
 
   /* ---- Footer ---- */
   footer { flex: none; background: #000; color: #fff; display: flex; align-items: center; justify-content: center;
@@ -872,17 +876,16 @@ $("obody").addEventListener("click", e => {
 /* ---- Virtual try-on on the customer's phone (the kiosk has no camera) ---- */
 $("otry").onclick = () => {
   const o = osel.o, v = o.variants[osel.vi];
-  const own = v.front ? `qr/tryon_${o.id}_${osel.vi}.png` : "";
-  const site = o.kind === "smart" ? "meta.com" : "oakley.com";
+  // our own live try-on page; falls back to the first colourway that has a try-on photo
+  const ti = v.front ? osel.vi : Math.max(0, o.variants.findIndex(x => x.front));
   $("modalPanel").innerHTML = `<h2>Try them on</h2>
-    <p class="muted">Scan with your phone camera. The try-on uses your phone's front camera, so nothing is recorded here.</p>
-    <div class="tryopts">
-      <div class="tryopt"><span class="tag">Option 1</span><img src="${o.qr}" alt=""><b>${esc(o.kind === "smart" ? "Meta" : "Oakley")}'s 3D try-on</b>
-        <ol><li>Scan the code</li><li>Tap <b style="display:inline;font-size:inherit">Virtual Try On</b> on ${site}</li><li>Allow the camera</li></ol></div>
-      <div class="tryopt${own ? "" : " na"}"><span class="tag">Option 2</span>${own ? `<img src="${own}" alt="">` : ""}<b>Live try-on</b>
-        <ol><li>Scan the code</li><li>Tap <b style="display:inline;font-size:inherit">Start try-on</b></li><li>Swipe through colourways and take a photo</li></ol></div>
+    <p class="muted">See them on your face with your phone. The try-on uses your phone's front camera, and nothing is recorded.</p>
+    <div class="trysingle">
+      <img src="qr/tryon_${o.id}_${ti}.png" alt="">
+      <ol><li><b>Scan</b> the code with your phone camera</li><li>Tap <b>Start try-on</b> and allow the camera</li>
+        <li>Swipe through colourways and take a photo</li></ol>
     </div>
-    <p class="note">Showing: ${esc(o.name)} · ${esc([v.frame, v.lens].filter(Boolean).join(" / "))}</p>
+    <p class="note">Showing: ${esc(o.name)} · ${esc([o.variants[ti].frame, o.variants[ti].lens].filter(Boolean).join(" / "))}</p>
     <button class="done" id="modalDone">Back</button>`;
   $("modal").classList.add("on");
 };
