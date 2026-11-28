@@ -193,7 +193,10 @@ function loop() {
     if (lm) {
       // landmark positions in canvas pixels (mirrored)
       const P = i => ({ x: W - (ox + lm[i].x * dw), y: oy + lm[i].y * dh });
-      const eL = P(33), eR = P(263), bridge = P(168), tL = P(127), tR = P(356);
+      const e1 = P(33), e2 = P(263), bridge = P(168), tL = P(127), tR = P(356);
+      // tilt from the eye that is on the LEFT of the screen to the one on the right
+      // (the picture is mirrored, so the two eye landmarks swap sides)
+      const [eL, eR] = e1.x < e2.x ? [e1, e2] : [e2, e1];
       const pose = {
         x: bridge.x, y: bridge.y,
         angle: Math.atan2(eR.y - eL.y, eR.x - eL.x),
