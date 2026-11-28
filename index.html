@@ -30,10 +30,11 @@
   .store span { font-size: .8rem; color: var(--muted); letter-spacing: .14em; text-transform: uppercase; }
 
   /* ---- Category tabs ---- */
-  .tabs { flex: none; display: flex; gap: .5rem; padding: 0 2.4rem 1.2rem; overflow-x: auto; scrollbar-width: none; }
+  /* all category tabs must be visible: compact, and wrap to a second row rather than run off the screen */
+  .tabs { flex: none; display: flex; flex-wrap: wrap; gap: .5rem; padding: 0 2.4rem 1.2rem; }
   .tabs::-webkit-scrollbar, .chips::-webkit-scrollbar, .thumbs::-webkit-scrollbar, .addons::-webkit-scrollbar { display: none; }
-  .tab { flex: 1 0 auto; padding: 1rem 1.2rem; border-radius: 99rem; background: var(--soft); font-size: 1.05rem; font-weight: 700;
-    text-transform: uppercase; letter-spacing: .04em; }
+  .tab { flex: 1 0 auto; padding: 1rem .9rem; border-radius: 99rem; background: var(--soft); font-size: .95rem; font-weight: 700;
+    text-transform: uppercase; letter-spacing: .02em; white-space: nowrap; text-align: center; }
   .tab.on { background: var(--ink); color: #fff; }
 
   /* ---- Family chips + sort ---- */
@@ -391,7 +392,7 @@ $("attractStore").textContent = STORE.name;
 /* =================== Browse =================== */
 function drawTabs() {
   const tabs = [["all", "All"], ...C.categories, ...(O.products.length ? [["eyewear", "Oakley"]] : [])];
-  $("tabs").innerHTML = `<button class="tab homebtn" data-cat="home" aria-label="Home">&#8962; Home</button>` +
+  $("tabs").innerHTML = `<button class="tab homebtn" data-cat="home" aria-label="Home" style="font-size:1.3rem;padding:.7rem 1.2rem">&#8962;</button>` +
     tabs.map(([k, n]) => `<button class="tab${state.cat === k && !state.sworks ? " on" : ""}" data-cat="${k}">${n}</button>`).join("");
 }
 $("tabs").onclick = e => {
