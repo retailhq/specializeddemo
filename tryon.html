@@ -101,7 +101,7 @@ function setVariant(i) {
   vi = i;
   const v = prod.tv[vi];
   glasses.src = v.front;
-  $("previewImg").src = v.front;
+  $("previewImg").src = window.__qrMode ? `qr/tryon_${prod.id}_${v.i}.png` : v.front;
   $("name").textContent = prod.name;
   $("variant").textContent = [v.frame, v.lens].filter(Boolean).join(" / ");
   [...$("strip").children].forEach((b, k) => b.classList.toggle("on", k === vi));
@@ -124,6 +124,7 @@ const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
 let landmarker = null, lastPose = null;
 
 async function start() {
+  window.__qrMode = false; $("previewImg").removeAttribute("style"); $("previewImg").src = prod.tv[vi].front;
   $("start").disabled = true; $("msgTitle").textContent = "Starting camera…"; $("msgText").textContent = "Allow camera access when your phone asks.";
   try {
     const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
@@ -150,6 +151,26 @@ async function start() {
   ready = true; requestAnimationFrame(loop);
 }
 $("start").onclick = start;
+
+// On a device with no camera (e.g. the in-store kiosk or a desktop), don't ask for the camera:
+// show the QR code so the customer opens this page on their phone instead.
+(async () => {
+  let hasCam = false;
+  try { hasCam = (await navigator.mediaDevices.enumerateDevices()).some(d => d.kind === "videoinput"); } catch (e) {}
+  const desktop = !matchMedia("(pointer: coarse)").matches;
+  if (!hasCam || (desktop && !params.has("cam"))) {
+    window.__qrMode = true;
+    const v = prod.tv[vi];
+    $("previewImg").src = `qr/tryon_${prod.id}_${v.i}.png`;
+    $("previewImg").style.cssText = "width:min(60vw,300px);background:#fff;padding:10px;border-radius:12px;image-rendering:pixelated";
+    $("msgTitle").textContent = "Scan with your phone";
+    $("msgText").textContent = hasCam
+      ? "This try-on is made for your phone's front camera. Scan the code to open it there (or tap below to use this computer's camera)."
+      : "This device has no camera. Scan the code with your phone to try these on with its front camera.";
+    $("start").textContent = "Use this camera";
+    $("start").style.display = hasCam ? "" : "none";
+  }
+})();
 
 function fit() {
   const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
