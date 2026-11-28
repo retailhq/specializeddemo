@@ -857,8 +857,7 @@ function drawOak() {
     <div class="olens"><div><b>Frame</b> ${esc(v.frame)}</div>${v.lens ? `<div><b>Lens</b> ${esc(v.lens)}</div>` : ""}</div>
     ${o.variants.length > 1 ? `<div class="opt"><h4>Colourway <span>${o.variants.length} shown${o.colours > o.variants.length ? ` of ${o.colours}` : ""}</span></h4>
       <div class="vthumbs">${o.variants.map((x, i) => `<button class="vthumb${i === osel.vi ? " on" : ""}" data-ovi="${i}" aria-label="${esc(x.frame + " / " + x.lens)}"><img src="${x.photos[0]}" alt=""></button>`).join("")}</div></div>` : ""}
-    ${o.desc ? `<p class="d-desc" style="margin-top:2rem">${esc(o.desc)}</p>` : ""}
-    <div class="scan"><img src="${o.qr}" alt=""><div><b>See every lens and colour</b><p>Scan to open the ${esc(o.name)} on oakley.com. Ask our team about stock, prices and fitting.</p></div></div>`;
+    ${o.desc ? `<p class="d-desc" style="margin-top:2rem">${esc(o.desc)}</p>` : ""}`;
   $("oline").textContent = [o.name, [v.frame, v.lens].filter(Boolean).join(" / ")].join(" \u00b7 ");
 }
 $("obody").addEventListener("click", e => {
@@ -893,9 +892,7 @@ $("oask").onclick = () => {
   const o = osel.o, v = o.variants[osel.vi];
   $("modalPanel").innerHTML = `<h2>${esc(o.name)}</h2>
     <p class="muted">Show this to our team. We'll check stock and price, and help with fit and lens choice.</p>
-    <div class="lines"><div><span>Frame</span><span>${esc(v.frame)}</span></div><div><span>Lens</span><span>${esc(v.lens)}</span></div></div>
-    <div class="scan"><img src="${o.qr}" alt=""><div><b>Take it with you</b><p>Scan to open this style on oakley.com.</p></div></div>
-    <button class="done" id="modalDone">Back</button>`;
+    <div class="lines"><div><span>Frame</span><span>${esc(v.frame)}</span></div><div><span>Lens</span><span>${esc(v.lens)}</span></div></div>    <button class="done" id="modalDone">Back</button>`;
   $("modal").classList.add("on");
 };
 
