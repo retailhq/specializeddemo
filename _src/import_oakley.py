@@ -39,6 +39,29 @@ ORDER = ["W0OO9208", "W0OO9465", "W0OO9406", "W0OO9501", "W0OO9531", "W0OO9403",
          "W0OW8001", "W0OW8002"]
 
 
+TRYON_PAGE = "https://retailhq.github.io/specializeddemo/tryon.html"
+# Option 1 try-on: Oakley Meta glasses are sold (and tried on) on meta.com, not oakley.com
+TRYON_LINKS = {"W0OW8001": "https://www.meta.com/ai-glasses/oakley-meta-vanguard/",
+               "W0OW8002": "https://www.meta.com/ai-glasses/oakley-meta-hstn/"}
+# straight-on product shot: __fr / __cfr (sunglasses), _000A (goggles), main_010 (Jawbreaker set)
+FRONT = re.compile(r"(__fr|__cfr|_000A|main_010)\.webp$")
+
+
+def make_qr(url, path):
+    q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=2)
+    q.add_data(url); q.make(fit=True)
+    q.make_image(fill_color="black", back_color="white").save(path)
+
+
+def alpha_box(path):
+    """Bounding box of the glasses (non-transparent pixels, ignoring the soft shadow) as fractions of the image."""
+    from PIL import Image
+    im = Image.open(path).convert("RGBA")
+    a = im.getchannel("A").point(lambda x: 255 if x > 150 else 0)
+    l, t, r, b = a.getbbox() or (0, 0, im.width, im.height)
+    return [round(l / im.width, 4), round(t / im.height, 4), round(r / im.width, 4), round(b / im.height, 4)]
+
+
 def kind(code, name):
     if code.startswith("W0OW"):
         return "smart", "Smart glasses"
@@ -87,12 +110,18 @@ def main(zip_path):
             # 3/4 view first (it shows the lens best), then side, then front
             photos.sort(key=lambda f: 0 if "__qt" in f else 1 if "__lt" in f else 2)
             if photos:
-                variants.append({"frame": clean(v.get("frame")).title(), "lens": clean(v.get("lens")), "photos": photos})
+                var = {"frame": clean(v.get("frame")).title(), "lens": clean(v.get("lens")), "photos": photos}
+                front = next((f for f in photos if FRONT.search(f)), None)
+                if front:   # straight-on cut-out used by the phone try-on page, plus where the glasses sit in it
+                    var["front"] = front
+                    var["fb"] = alpha_box(ROOT / front)
+                variants.append(var)
         if not variants:
             continue
-        q = qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_M, box_size=10, border=2)
-        q.add_data(PRODUCT_URL + code); q.make(fit=True)
-        q.make_image(fill_color="black", back_color="white").save(QR / f"oakley_{code}.png")
+        make_qr(TRYON_LINKS.get(code, PRODUCT_URL + code), QR / f"oakley_{code}.png")
+        for i, var in enumerate(variants):          # option 2: our own try-on page, one QR per colourway
+            if var.get("front"):
+                make_qr(f"{TRYON_PAGE}?p={code}&v={i}", QR / f"tryon_{code}_{i}.png")
         badge = clean(p.get("badge")).title()
         if re.search(r"deal|clearance|sale", badge, re.I):   # oakley.com US promotions don't apply in store
             badge = ""

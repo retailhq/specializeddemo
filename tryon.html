@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oakley Try-On</title>
+<style>
+  /* Phone page opened from the in-store kiosk QR code: live virtual try-on with the front camera.
+     The camera picture never leaves the phone: face tracking runs in the browser. */
+  :root { --ink: #111; --muted: #8a8a8a; --red: #d8262f; --font: "Helvetica Neue", Helvetica, Roboto, Arial, sans-serif; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: #000; color: #fff; font-family: var(--font); overflow: hidden; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  .wrap { position: fixed; inset: 0; display: flex; flex-direction: column; }
+  .top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
+    background: linear-gradient(180deg, rgb(0 0 0 / .75), rgb(0 0 0 / 0)); position: absolute; left: 0; right: 0; top: 0; z-index: 3; }
+  .brand { font-weight: 800; letter-spacing: .32em; font-size: 18px; }
+  .store { text-align: right; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: rgb(255 255 255 / .75); }
+  .stage { position: relative; flex: 1; min-height: 0; background: #111; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  video { display: none; }
+  .msg { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    padding: 32px; gap: 14px; z-index: 2; }
+  .msg h1 { margin: 0; font-size: 24px; }
+  .msg p { margin: 0; font-size: 15px; line-height: 1.5; color: rgb(255 255 255 / .8); max-width: 320px; }
+  .msg img { width: 72%; max-width: 320px; }
+  .cta { background: #fff; color: var(--ink); border-radius: 99px; padding: 15px 26px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; font-size: 14px; }
+  .hint { position: absolute; left: 0; right: 0; top: 64px; text-align: center; font-size: 13px; color: rgb(255 255 255 / .85); z-index: 2; display: none; }
+  .hint span { background: rgb(0 0 0 / .55); padding: 7px 12px; border-radius: 99px; }
+  .panel { flex: none; background: #0b0b0b; padding: 12px 0 calc(env(safe-area-inset-bottom) + 12px); }
+  .info { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px 10px; }
+  .info b { display: block; font-size: 17px; }
+  .info small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .shot { flex: none; width: 54px; height: 54px; border-radius: 50%; border: 4px solid #fff; background: rgb(255 255 255 / .15); }
+  .shot:active { background: #fff; }
+  .strip { display: flex; gap: 8px; overflow-x: auto; padding: 0 16px; scrollbar-width: none; }
+  .strip::-webkit-scrollbar { display: none; }
+  .sw { flex: none; width: 92px; height: 50px; border-radius: 10px; background: #fff; border: 2px solid transparent; padding: 3px; }
+  .sw img { width: 100%; height: 100%; object-fit: contain; }
+  .sw.on { border-color: var(--red); }
+  .models { display: flex; gap: 8px; overflow-x: auto; padding: 10px 16px 0; scrollbar-width: none; }
+  .models::-webkit-scrollbar { display: none; }
+  .model { flex: none; font-size: 12px; padding: 7px 12px; border: 1px solid rgb(255 255 255 / .25); border-radius: 99px; color: rgb(255 255 255 / .85); }
+  .model.on { background: #fff; color: var(--ink); border-color: #fff; }
+  .foot { text-align: center; font-size: 11px; color: var(--muted); padding-top: 10px; }
+  .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 4; }
+  .flash.on { opacity: .8; transition: none; }
+  .photo { position: fixed; inset: 0; z-index: 5; background: rgb(0 0 0 / .92); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; }
+  .photo.on { display: flex; }
+  .photo img { max-width: 100%; max-height: 70vh; border-radius: 12px; }
+  .photo p { margin: 0; font-size: 14px; color: rgb(255 255 255 / .8); text-align: center; }
+  .row { display: flex; gap: 10px; }
+  .ghost { border: 2px solid #fff; color: #fff; background: transparent; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><span class="brand">OAKLEY</span><span class="store" id="store"></span></div>
+  <div class="stage" id="stage">
+    <video id="video" playsinline muted></video>
+    <canvas id="canvas"></canvas>
+    <div class="hint" id="hint"><span>Look straight at the camera</span></div>
+    <div class="msg" id="msg">
+      <img id="previewImg" alt="">
+      <h1 id="msgTitle">Virtual try-on</h1>
+      <p id="msgText">See these on your face using your phone's front camera. Your camera picture stays on your phone.</p>
+      <button class="cta" id="start">Start try-on</button>
+    </div>
+    <div class="flash" id="flash"></div>
+  </div>
+  <div class="panel">
+    <div class="info"><div><b id="name"></b><small id="variant"></small></div><button class="shot" id="shot" aria-label="Take photo"></button></div>
+    <div class="strip" id="strip"></div>
+    <div class="models" id="models"></div>
+    <div class="foot">Ask in store for price, stock and fitting &middot; Powered by RetailHQ</div>
+  </div>
+</div>
+<div class="photo" id="photo">
+  <img id="photoImg" alt="Your try-on photo">
+  <p>Press and hold the photo to save or share it.</p>
+  <div class="row"><button class="cta" id="share">Share</button><button class="cta ghost" id="closePhoto">Back</button></div>
+</div>
+
+<script>
+  document.write('<script src="oakley.js?t=' + Date.now() + '"><\/script>');
+</script>
+<script type="module">
+const O = window.OAKLEY || { products: [] };
+const params = new URLSearchParams(location.search);
+const $ = id => document.getElementById(id);
+$("store").textContent = params.get("store") || "Specialized Somerset West";
+
+// products/colourways that have a straight-on cut-out photo can be tried on
+const products = O.products.map(p => ({ ...p, tv: p.variants.map((v, i) => ({ ...v, i })).filter(v => v.front) })).filter(p => p.tv.length);
+let prod = products.find(p => p.id === params.get("p")) || products[0];
+let vi = Math.max(0, prod.tv.findIndex(v => v.i === +params.get("v")));
+const glasses = new Image();
+let ready = false;
+
+function setVariant(i) {
+  vi = i;
+  const v = prod.tv[vi];
+  glasses.src = v.front;
+  $("previewImg").src = v.front;
+  $("name").textContent = prod.name;
+  $("variant").textContent = [v.frame, v.lens].filter(Boolean).join(" / ");
+  [...$("strip").children].forEach((b, k) => b.classList.toggle("on", k === vi));
+  history.replaceState(null, "", `?p=${prod.id}&v=${v.i}`);
+}
+function drawStrip() {
+  $("strip").innerHTML = prod.tv.map((v, k) => `<button class="sw" data-k="${k}"><img src="${v.front}" alt=""></button>`).join("");
+  $("models").innerHTML = products.map(p => `<button class="model${p === prod ? " on" : ""}" data-p="${p.id}">${p.name}</button>`).join("");
+  $("models").querySelector(".on")?.scrollIntoView({ inline: "center", block: "nearest" });
+}
+$("strip").onclick = e => { const b = e.target.closest(".sw"); if (b) setVariant(+b.dataset.k); };
+$("models").onclick = e => {
+  const b = e.target.closest(".model"); if (!b) return;
+  prod = products.find(p => p.id === b.dataset.p); drawStrip(); setVariant(0);
+};
+drawStrip(); setVariant(vi);
+
+/* ---------- camera + face tracking ---------- */
+const video = $("video"), canvas = $("canvas"), ctx = canvas.getContext("2d");
+let landmarker = null, lastPose = null;
+
+async function start() {
+  $("start").disabled = true; $("msgTitle").textContent = "Starting camera…"; $("msgText").textContent = "Allow camera access when your phone asks.";
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false });
+    video.srcObject = stream; await video.play();
+  } catch (e) {
+    $("msgTitle").textContent = "Camera not available";
+    $("msgText").textContent = "Please allow camera access for this page in your browser settings, then tap Start again.";
+    $("start").disabled = false; return;
+  }
+  $("msgTitle").textContent = "Loading try-on…"; $("msgText").textContent = "Just a moment.";
+  try {
+    const vision = await import("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs");
+    const fileset = await vision.FilesetResolver.forVisionTasks("https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm");
+    landmarker = await vision.FaceLandmarker.createFromOptions(fileset, {
+      baseOptions: { modelAssetPath: "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task", delegate: "GPU" },
+      runningMode: "VIDEO", numFaces: 1,
+    });
+  } catch (e) {
+    $("msgTitle").textContent = "Couldn't load the try-on";
+    $("msgText").textContent = "Please check your internet connection and try again.";
+    $("start").disabled = false; return;
+  }
+  $("msg").style.display = "none"; $("hint").style.display = "block";
+  ready = true; requestAnimationFrame(loop);
+}
+$("start").onclick = start;
+
+function fit() {
+  const r = canvas.getBoundingClientRect(), d = Math.min(devicePixelRatio || 1, 2);
+  if (canvas.width !== Math.round(r.width * d)) { canvas.width = Math.round(r.width * d); canvas.height = Math.round(r.height * d); }
+}
+let lastT = -1;
+function loop() {
+  if (!ready) return;
+  fit();
+  const W = canvas.width, H = canvas.height, vw = video.videoWidth, vh = video.videoHeight;
+  // cover-fit the video into the canvas, mirrored like a mirror
+  const s = Math.max(W / vw, H / vh), dw = vw * s, dh = vh * s, ox = (W - dw) / 2, oy = (H - dh) / 2;
+  ctx.save(); ctx.translate(W, 0); ctx.scale(-1, 1); ctx.drawImage(video, W - ox - dw, oy, dw, dh); ctx.restore();
+
+  const now = performance.now();
+  if (landmarker && video.currentTime !== lastT) {
+    lastT = video.currentTime;
+    const res = landmarker.detectForVideo(video, now);
+    const lm = res.faceLandmarks && res.faceLandmarks[0];
+    if (lm) {
+      // landmark positions in canvas pixels (mirrored)
+      const P = i => ({ x: W - (ox + lm[i].x * dw), y: oy + lm[i].y * dh });
+      const eL = P(33), eR = P(263), bridge = P(168), tL = P(127), tR = P(356);
+      const pose = {
+        x: bridge.x, y: bridge.y,
+        angle: Math.atan2(eR.y - eL.y, eR.x - eL.x),
+        width: Math.hypot(tR.x - tL.x, tR.y - tL.y),   // temple to temple
+      };
+      // smooth out jitter
+      lastPose = lastPose ? Object.fromEntries(Object.keys(pose).map(k => [k, lastPose[k] + (pose[k] - lastPose[k]) * 0.55])) : pose;
+      $("hint").style.display = "none";
+    } else {
+      lastPose = null; $("hint").style.display = "block";
+    }
+  }
+  if (lastPose && glasses.complete && glasses.naturalWidth) drawGlasses(lastPose);
+  requestAnimationFrame(loop);
+}
+function drawGlasses(p) {
+  const v = prod.tv[vi], [l, t, r, b] = v.fb || [0, 0, 1, 1];
+  const goggles = prod.kind === "goggles";
+  const gw = p.width * (goggles ? 1.12 : 1.06);                 // glasses width on the face
+  const scale = gw / ((r - l) * glasses.naturalWidth);           // image px -> canvas px
+  const iw = glasses.naturalWidth * scale, ih = glasses.naturalHeight * scale;
+  const cx = (l + r) / 2 * iw, eyeY = (t + (b - t) * (goggles ? 0.5 : 0.42)) * ih;   // eye line inside the frame
+  ctx.save();
+  ctx.translate(p.x, p.y); ctx.rotate(p.angle);
+  ctx.drawImage(glasses, -cx, -eyeY, iw, ih);
+  ctx.restore();
+}
+
+/* ---------- photo ---------- */
+let photoBlob = null;
+$("shot").onclick = () => {
+  if (!ready) return start();
+  $("flash").classList.add("on"); setTimeout(() => $("flash").classList.remove("on"), 60);
+  canvas.toBlob(b => { photoBlob = b; $("photoImg").src = URL.createObjectURL(b); $("photo").classList.add("on"); }, "image/jpeg", 0.9);
+};
+$("closePhoto").onclick = () => $("photo").classList.remove("on");
+$("share").onclick = async () => {
+  if (!photoBlob) return;
+  const file = new File([photoBlob], "oakley-try-on.jpg", { type: "image/jpeg" });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: prod.name }); } catch (e) {} }
+  else { const a = document.createElement("a"); a.href = $("photoImg").src; a.download = "oakley-try-on.jpg"; a.click(); }
+};
+</script>
+</body>
+</html>

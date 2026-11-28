@@ -182,6 +182,16 @@
   .obar b { font-size: 1.4rem; }
   .obar button { flex: none; background: #fff; color: var(--ink); border-radius: 99rem; padding: 1.1rem 1.8rem; font-size: 1.05rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
   .slide.oak .cat { color: var(--ink); }
+  .obar .ghostb { background: transparent; color: #fff; border: 2px solid rgb(255 255 255 / .7); }
+  .tryopts { display: grid; grid-template-columns: 1fr 1fr; gap: 1.4rem; margin: 1.6rem 0 .6rem; }
+  .tryopt { background: var(--soft); border-radius: 1.2rem; padding: 1.4rem; text-align: center; }
+  .tryopt .tag { display: inline-block; font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; background: var(--ink); color: #fff;
+    padding: .35rem .7rem; border-radius: .3rem; }
+  .tryopt img { width: 100%; max-width: 17rem; margin: 1.1rem auto; background: #fff; image-rendering: pixelated; }
+  .tryopt b { display: block; font-size: 1.25rem; margin-bottom: .4rem; }
+  .tryopt p { margin: 0; font-size: 1rem; line-height: 1.45; color: #444; }
+  .tryopt ol { text-align: left; margin: .8rem 0 0; padding-left: 1.4rem; font-size: 1rem; line-height: 1.5; color: #333; }
+  .tryopt.na { opacity: .45; }
 
   /* ---- Footer ---- */
   footer { flex: none; background: #000; color: #fff; display: flex; align-items: center; justify-content: center;
@@ -351,7 +361,7 @@
 <section class="osheet" id="osheet">
   <div class="top"><span class="owordmark">OAKLEY</span><button class="close" id="oclose" aria-label="Close">&times;</button></div>
   <div class="body" id="obody"></div>
-  <div class="obar"><div class="sum"><small id="oline"></small><b>Ask in store</b></div><button id="oask">Ask about these</button></div>
+  <div class="obar"><div class="sum"><small id="oline"></small><b>Ask in store</b></div><button id="otry">Try them on</button><button id="oask" class="ghostb">Ask</button></div>
 </section>
 
 <section class="modal" id="modal"><div class="panel" id="modalPanel"></div></section>
@@ -859,6 +869,23 @@ $("obody").addEventListener("click", e => {
   $("obody").addEventListener("pointerup", e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
     if (Math.abs(dx) > innerWidth * .08) { const n = osel.o.variants[osel.vi].photos.length; osel.pi = (osel.pi + (dx < 0 ? 1 : -1) + n) % n; const y = $("obody").scrollTop; drawOak(); $("obody").scrollTop = y; } });
 })();
+/* ---- Virtual try-on on the customer's phone (the kiosk has no camera) ---- */
+$("otry").onclick = () => {
+  const o = osel.o, v = o.variants[osel.vi];
+  const own = v.front ? `qr/tryon_${o.id}_${osel.vi}.png` : "";
+  const site = o.kind === "smart" ? "meta.com" : "oakley.com";
+  $("modalPanel").innerHTML = `<h2>Try them on</h2>
+    <p class="muted">Scan with your phone camera. The try-on uses your phone's front camera, so nothing is recorded here.</p>
+    <div class="tryopts">
+      <div class="tryopt"><span class="tag">Option 1</span><img src="${o.qr}" alt=""><b>${esc(o.kind === "smart" ? "Meta" : "Oakley")}'s 3D try-on</b>
+        <ol><li>Scan the code</li><li>Tap <b style="display:inline;font-size:inherit">Virtual Try On</b> on ${site}</li><li>Allow the camera</li></ol></div>
+      <div class="tryopt${own ? "" : " na"}"><span class="tag">Option 2</span>${own ? `<img src="${own}" alt="">` : ""}<b>Live try-on</b>
+        <ol><li>Scan the code</li><li>Tap <b style="display:inline;font-size:inherit">Start try-on</b></li><li>Swipe through colourways and take a photo</li></ol></div>
+    </div>
+    <p class="note">Showing: ${esc(o.name)} · ${esc([v.frame, v.lens].filter(Boolean).join(" / "))}</p>
+    <button class="done" id="modalDone">Back</button>`;
+  $("modal").classList.add("on");
+};
 $("oask").onclick = () => {
   const o = osel.o, v = o.variants[osel.vi];
   $("modalPanel").innerHTML = `<h2>${esc(o.name)}</h2>
