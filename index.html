@@ -148,6 +148,38 @@
   .crow .v .sw-row i { width: 1.6rem; height: 1.6rem; border-radius: 50%; border: 1px solid rgb(0 0 0 / .2); }
   .cempty { padding: 6rem 2.4rem; text-align: center; color: var(--muted); font-size: 1.3rem; }
 
+  /* ---- Oakley eyewear ---- */
+  .tile.oak { grid-column: 1 / -1; aspect-ratio: 2.2 / 1; background: #0b0b0b; }
+  .tile.oak img { object-fit: contain; width: 70%; height: 100%; margin-left: 30%; }
+  .tile.oak::after { background: linear-gradient(90deg, rgb(0 0 0 / .85) 0%, rgb(0 0 0 / .2) 60%, rgb(0 0 0 / 0) 100%); }
+  .tile.oak .lbl { top: 0; bottom: 0; display: flex; flex-direction: column; justify-content: center; }
+  .tile.oak .brand { font-size: 1rem; letter-spacing: .3em; font-weight: 700; color: rgb(255 255 255 / .75); margin-bottom: .4rem; font-style: normal; }
+  .ocard .pic { background: #fff; aspect-ratio: 2 / 1; }
+  .ocard .pic img { object-fit: contain; }
+  .ocard .ask { font-size: 1rem; color: var(--muted); margin-top: auto; }
+  .lens-tags { display: flex; flex-wrap: wrap; gap: .4rem; }
+  .lens-tags span { font-size: .78rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: .3rem .6rem; border-radius: .3rem; background: #111; color: #fff; }
+  .lens-tags span.pz { background: linear-gradient(90deg, #d8262f, #f39c12, #2e86de); }
+  .osheet { position: fixed; inset: 0; background: #fff; transform: translateY(100%); transition: transform .28s ease-out; display: flex; flex-direction: column; z-index: 11; }
+  .osheet.open { transform: none; }
+  .osheet .top { flex: none; display: flex; justify-content: space-between; align-items: center; padding: 1.4rem 2.4rem; border-bottom: 1px solid var(--line); }
+  .owordmark { font-size: 1.7rem; font-weight: 800; letter-spacing: .32em; }
+  .osheet .body { flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 0 2.4rem 3rem; }
+  .ogal { position: relative; margin: 0 -2.4rem; background: #fff; aspect-ratio: 2 / 1.15; display: flex; align-items: center; justify-content: center; touch-action: pan-y; }
+  .ogal img { width: 92%; height: 92%; object-fit: contain; }
+  .vthumbs { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; }
+  .vthumb { border: 2px solid var(--line); border-radius: .8rem; background: #fff; aspect-ratio: 2 / 1; overflow: hidden; }
+  .vthumb img { width: 100%; height: 100%; object-fit: contain; }
+  .vthumb.on { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+  .olens { margin-top: 1rem; font-size: 1.15rem; line-height: 1.45; }
+  .olens b { display: inline-block; min-width: 6rem; font-size: .85rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .obar { flex: none; display: flex; align-items: center; gap: 1.4rem; padding: 1.2rem 2.4rem; background: var(--ink); color: #fff; }
+  .obar .sum { flex: 1; min-width: 0; }
+  .obar small { display: block; font-size: .85rem; color: rgb(255 255 255 / .65); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .obar b { font-size: 1.4rem; }
+  .obar button { flex: none; background: #fff; color: var(--ink); border-radius: 99rem; padding: 1.1rem 1.8rem; font-size: 1.05rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .slide.oak .cat { color: var(--ink); }
+
   /* ---- Footer ---- */
   footer { flex: none; background: #000; color: #fff; display: flex; align-items: center; justify-content: center;
     padding: 1.1rem 2.4rem; font-size: .85rem; letter-spacing: .12em; text-transform: uppercase; }
@@ -313,6 +345,12 @@
   <div class="cbody" id="cmpBody"></div>
 </section>
 
+<section class="osheet" id="osheet">
+  <div class="top"><span class="owordmark">OAKLEY</span><button class="close" id="oclose" aria-label="Close">&times;</button></div>
+  <div class="body" id="obody"></div>
+  <div class="obar"><div class="sum"><small id="oline"></small><b>Ask in store</b></div><button id="oask">Ask about these</button></div>
+</section>
+
 <section class="modal" id="modal"><div class="panel" id="modalPanel"></div></section>
 
 <section class="attract" id="attract">
@@ -322,6 +360,7 @@
 </section>
 
 <script src="data.js"></script>
+<script src="oakley.js"></script>
 <script>
 /* ---- Store settings (or pass ?store=Name&tag=Text in the URL) ---- */
 const params = new URLSearchParams(location.search);
@@ -340,7 +379,8 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const swatchBg = s => { const c = String(s || "#999").split("::").map(esc); return c.length > 1 ? `linear-gradient(135deg, ${c[0]} 50%, ${c[1]} 50%)` : c[0]; };
 const money = p => p ? "R" + Math.round(p).toLocaleString("en-US") : "Ask in store";
 const catName = Object.fromEntries(C.categories);
-const state = { cat: "all", fam: null, sort: "high" };
+const state = { cat: "all", fam: null, sort: "high", kind: null };
+const O = window.OAKLEY || { kinds: [], products: [] };
 let compare = [];          // ids of bikes picked for comparison (max 3 on a portrait screen)
 const CMP_MAX = 3;
 
@@ -350,24 +390,30 @@ $("attractStore").textContent = STORE.name;
 
 /* =================== Browse =================== */
 function drawTabs() {
-  const tabs = [["all", "All"], ...C.categories];
+  const tabs = [["all", "All"], ...C.categories, ...(O.products.length ? [["eyewear", "Oakley"]] : [])];
   $("tabs").innerHTML = `<button class="tab homebtn" data-cat="home" aria-label="Home">&#8962; Home</button>` +
     tabs.map(([k, n]) => `<button class="tab${state.cat === k && !state.sworks ? " on" : ""}" data-cat="${k}">${n}</button>`).join("");
 }
 $("tabs").onclick = e => {
   const b = e.target.closest(".tab"); if (!b) return;
   if (b.dataset.cat === "home") return showHome();
-  state.cat = b.dataset.cat; state.fam = null; state.sworks = false; drawAll();
+  state.cat = b.dataset.cat; state.fam = null; state.sworks = false; state.kind = null; drawAll();
 };
 
 function inCat(b) { return state.cat === "all" || b.cats.includes(state.cat); }
 function drawChips() {
+  if (state.cat === "eyewear") {
+    $("chips").innerHTML = `<button class="chip${state.kind ? "" : " on"}" data-kind="">All</button>` +
+      O.kinds.map(([k, n]) => `<button class="chip${state.kind === k ? " on" : ""}" data-kind="${k}">${esc(n)}</button>`).join("");
+    return;
+  }
   const fams = [...new Set(C.bikes.filter(b => inCat(b) && (!state.sworks || b.sworks)).map(b => b.family).filter(Boolean))].sort();
   $("chips").innerHTML = `<button class="chip${state.fam ? "" : " on"}" data-fam="">All</button>` +
     fams.map(f => `<button class="chip${state.fam === f ? " on" : ""}" data-fam="${esc(f)}">${esc(f)}</button>`).join("");
 }
 $("chips").onclick = e => {
   const b = e.target.closest(".chip"); if (!b) return;
+  if (state.cat === "eyewear") { state.kind = b.dataset.kind || null; drawChips(); drawGrid(); return; }
   state.fam = b.dataset.fam || null; drawChips(); drawGrid();
 };
 $("sort").onclick = () => { state.sort = state.sort === "high" ? "low" : "high"; drawGrid(); };
@@ -393,7 +439,27 @@ function cardHtml(b) {
       </div>
     </div>`;
 }
+function oakCardHtml(o) {
+  const v = o.variants[0];
+  return `<div class="card ocard" role="button" data-oak="${esc(o.id)}">
+      <div class="pic"><img src="${v.photos[0]}" alt="" loading="lazy" decoding="async">${o.badge ? `<span class="badge">${esc(o.badge.toUpperCase())}</span>` : ""}</div>
+      <div class="txt">
+        <div class="name">${esc(o.name)}</div>
+        ${o.lens.length ? `<div class="lens-tags">${o.lens.map(t => `<span class="${t === "Prizm" ? "pz" : ""}">${esc(t)}</span>`).join("")}</div>` : ""}
+        <div class="muted" style="font-size:.95rem">${esc(o.kindLabel)} \u00b7 ${o.colours} colourway${o.colours > 1 ? "s" : ""}</div>
+        <div class="ask">Ask in store</div>
+      </div>
+    </div>`;
+}
 function drawGrid() {
+  if (state.cat === "eyewear") {
+    const list = O.products.filter(o => !state.kind || o.kind === state.kind);
+    $("sort").style.display = "none";
+    $("count").textContent = list.length + " Oakley styles";
+    $("grid").innerHTML = list.map(oakCardHtml).join("");
+    drawTray(); $("main").scrollTop = 0; return;
+  }
+  $("sort").style.display = "";
   const list = visible();
   $("sort").textContent = state.sort === "high" ? "Price ↓" : "Price ↑";
   $("count").textContent = list.length + (list.length === 1 ? " bike" : " bikes");
@@ -402,6 +468,7 @@ function drawGrid() {
   $("main").scrollTop = 0;
 }
 $("grid").onclick = e => {
+  const ok = e.target.closest("[data-oak]"); if (ok) return openOak(ok.dataset.oak);
   const k = e.target.closest(".cmp"); if (k) return toggleCompare(k.dataset.cmp);
   const c = e.target.closest(".card"); if (c) openBike(c.dataset.id);
 };
@@ -433,21 +500,27 @@ function drawHome() {
           <img src="${sw[0].colors[0].s}" alt="" loading="lazy">
           <div class="lbl"><b>S-Works</b><span>${sw.length} bikes</span></div>
         </button>` : `<button class="tile dark" data-go="all"><div class="big">All bikes<small>${C.bikes.length} bikes</small></div></button>`}
+      ${O.products.length ? `<button class="tile oak" data-go="eyewear">
+          <img src="${O.products[0].variants[0].photos[0]}" alt="" loading="lazy">
+          <div class="lbl"><i class="brand">OAKLEY</i><b>Cycling eyewear</b><span>${O.products.length} styles \u00b7 Prizm lens technology</span></div>
+        </button>` : ""}
     </div>
     ${fresh.length ? `<h2 class="home-h">New for 2027</h2><div class="rail">${fresh.map(cardHtml).join("")}</div>` : ""}
+    ${O.products.length ? `<h2 class="home-h">Oakley cycling eyewear</h2><div class="rail">${O.products.slice(0, 10).map(oakCardHtml).join("")}</div>` : ""}
   `;
 }
 function showHome() {
-  closeBike(); state.cat = "all"; state.fam = null; state.sworks = false;
+  closeBike(); closeOak(); state.cat = "all"; state.fam = null; state.sworks = false;
   $("app").classList.add("home");
   $("main").scrollTop = 0;
 }
 $("homeView").onclick = e => {
+  const ok = e.target.closest("[data-oak]"); if (ok) return openOak(ok.dataset.oak);
   const cb = e.target.closest(".cmp"); if (cb) return toggleCompare(cb.dataset.cmp);
   const c = e.target.closest(".card"); if (c) return openBike(c.dataset.id);
   const g = e.target.closest("[data-go]"); if (!g) return;
   const k = g.dataset.go;
-  state.fam = null; state.sworks = k === "sworks"; state.cat = k === "sworks" ? "all" : k;
+  state.fam = null; state.kind = null; state.sworks = k === "sworks"; state.cat = k === "sworks" ? "all" : k;
   drawAll();
 };
 $("logoHome").onclick = showHome;
@@ -744,6 +817,53 @@ $("showBuild").onclick = () => {
 function closeModal() { $("modal").classList.remove("on"); }
 $("modal").addEventListener("click", e => { if (e.target.id === "modal" || e.target.id === "modalDone") closeModal(); });
 
+/* =================== Oakley product page =================== */
+let osel = null;   // { o, vi, pi }
+function openOak(id) {
+  const o = O.products.find(x => x.id === id); if (!o) return;
+  osel = { o, vi: 0, pi: 0 };
+  drawOak(); $("obody").scrollTop = 0; $("osheet").classList.add("open");
+}
+function closeOak() { $("osheet").classList.remove("open"); }
+$("oclose").onclick = closeOak;
+function drawOak() {
+  const o = osel.o, v = o.variants[osel.vi];
+  $("obody").innerHTML = `
+    <div class="ogal" id="ogal"><img id="ophoto" src="${v.photos[osel.pi]}" alt="">
+      ${v.photos.length > 1 ? `<button class="gnav prev" data-ostep="-1" aria-label="Previous">&#8249;</button><button class="gnav next" data-ostep="1" aria-label="Next">&#8250;</button>` : ""}</div>
+    ${v.photos.length > 1 ? `<div class="thumbs">${v.photos.map((ph, i) => `<button class="thumb${i === osel.pi ? " on" : ""}" data-opi="${i}"><img src="${ph}" alt=""></button>`).join("")}</div>` : ""}
+    <div class="d-fam">Oakley \u00b7 ${esc(o.kindLabel)}</div>
+    <h1 class="d-name">${esc(o.name)}</h1>
+    ${o.lens.length ? `<div class="lens-tags">${o.lens.map(t => `<span class="${t === "Prizm" ? "pz" : ""}">${esc(t)}</span>`).join("")}</div>` : ""}
+    <div class="olens"><div><b>Frame</b> ${esc(v.frame)}</div>${v.lens ? `<div><b>Lens</b> ${esc(v.lens)}</div>` : ""}</div>
+    ${o.variants.length > 1 ? `<div class="opt"><h4>Colourway <span>${o.variants.length} shown${o.colours > o.variants.length ? ` of ${o.colours}` : ""}</span></h4>
+      <div class="vthumbs">${o.variants.map((x, i) => `<button class="vthumb${i === osel.vi ? " on" : ""}" data-ovi="${i}" aria-label="${esc(x.frame + " / " + x.lens)}"><img src="${x.photos[0]}" alt=""></button>`).join("")}</div></div>` : ""}
+    ${o.desc ? `<p class="d-desc" style="margin-top:2rem">${esc(o.desc)}</p>` : ""}
+    <div class="scan"><img src="${o.qr}" alt=""><div><b>See every lens and colour</b><p>Scan to open the ${esc(o.name)} on oakley.com. Ask our team about stock, prices and fitting.</p></div></div>`;
+  $("oline").textContent = [o.name, [v.frame, v.lens].filter(Boolean).join(" / ")].join(" \u00b7 ");
+}
+$("obody").addEventListener("click", e => {
+  const t = e.target; let el;
+  const keep = fn => { const y = $("obody").scrollTop; fn(); $("obody").scrollTop = y; };
+  if ((el = t.closest("[data-ovi]"))) return keep(() => { osel.vi = +el.dataset.ovi; osel.pi = 0; drawOak(); });
+  if ((el = t.closest("[data-opi]"))) return keep(() => { osel.pi = +el.dataset.opi; drawOak(); });
+  if ((el = t.closest("[data-ostep]"))) { const n = osel.o.variants[osel.vi].photos.length; osel.pi = (osel.pi + +el.dataset.ostep + n) % n; return keep(drawOak); }
+});
+(() => { let x0 = null;
+  $("obody").addEventListener("pointerdown", e => { if (e.target.closest("#ogal") && !e.target.closest(".gnav")) x0 = e.clientX; });
+  $("obody").addEventListener("pointerup", e => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null;
+    if (Math.abs(dx) > innerWidth * .08) { const n = osel.o.variants[osel.vi].photos.length; osel.pi = (osel.pi + (dx < 0 ? 1 : -1) + n) % n; const y = $("obody").scrollTop; drawOak(); $("obody").scrollTop = y; } });
+})();
+$("oask").onclick = () => {
+  const o = osel.o, v = o.variants[osel.vi];
+  $("modalPanel").innerHTML = `<h2>${esc(o.name)}</h2>
+    <p class="muted">Show this to our team. We'll check stock and price, and help with fit and lens choice.</p>
+    <div class="lines"><div><span>Frame</span><span>${esc(v.frame)}</span></div><div><span>Lens</span><span>${esc(v.lens)}</span></div></div>
+    <div class="scan"><img src="${o.qr}" alt=""><div><b>Take it with you</b><p>Scan to open this style on oakley.com.</p></div></div>
+    <button class="done" id="modalDone">Back</button>`;
+  $("modal").classList.add("on");
+};
+
 /* =================== Screensaver =================== */
 const showcase = (() => {
   const picks = [];
@@ -755,12 +875,22 @@ const showcase = (() => {
   return picks;
 })();
 let slideIdx = 0, slideTimer = null, front = "slideA";
+let oakIdx = 0;
 function showSlide() {
-  const b = showcase[slideIdx++ % showcase.length];
   const back = front === "slideA" ? "slideB" : "slideA";
   const el = $(back);
-  el.innerHTML = `<img src="${b.colors[0].photos[0].l}" alt=""><div class="cat">${esc(catName[b.cats[0]] || "")}</div>
-    <div class="nm">${esc(b.name)}</div><div class="pr">${money(b.price)}</div>`;
+  if (O.products.length && slideIdx % 3 === 2) {
+    slideIdx++;
+    const o = O.products[oakIdx++ % Math.min(O.products.length, 12)];
+    el.classList.add("oak");
+    el.innerHTML = `<img src="${o.variants[0].photos[0]}" alt=""><div class="cat">Oakley eyewear</div>
+      <div class="nm">${esc(o.name)}</div><div class="pr">${esc(o.lens.join(" \u00b7 ") || o.kindLabel)}</div>`;
+  } else {
+    const b = showcase[slideIdx++ % showcase.length];
+    el.classList.remove("oak");
+    el.innerHTML = `<img src="${b.colors[0].photos[0].l}" alt=""><div class="cat">${esc(catName[b.cats[0]] || "")}</div>
+      <div class="nm">${esc(b.name)}</div><div class="pr">${money(b.price)}</div>`;
+  }
   const img = el.querySelector("img");
   const swap = () => { $(front).classList.remove("on"); el.classList.add("on"); front = back; };
   img.complete ? swap() : (img.onload = img.onerror = swap);
