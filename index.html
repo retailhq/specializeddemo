@@ -77,7 +77,9 @@
   .hero h1 { margin: 0 0 .7rem; font-size: 3.2rem; line-height: 1.02; text-transform: uppercase; font-style: italic; letter-spacing: -.01em; }
   .hero p { margin: 0 0 1.8rem; font-size: 1.3rem; line-height: 1.45; color: rgb(255 255 255 / .75); }
   .hero .go { background: #fff; color: var(--ink); border-radius: 99rem; padding: 1.3rem 2.4rem; font-size: 1.15rem; font-weight: 700;
-    letter-spacing: .12em; text-transform: uppercase; }
+    letter-spacing: .12em; text-transform: uppercase; border: 2px solid #fff; }
+  .hero .go.alt { background: transparent; color: #fff; margin-left: 1rem; }
+  .hero .go.alt b { letter-spacing: .2em; }
   .home-h { margin: 2.6rem 2.4rem 1.2rem; font-size: 1.05rem; letter-spacing: .18em; text-transform: uppercase; }
   .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; padding: 0 2.4rem; }
   .tile { position: relative; aspect-ratio: 1; border-radius: 1.2rem; overflow: hidden; background: #222; color: #fff; text-align: left; }
@@ -486,8 +488,8 @@ function drawHome() {
       <img src="home/hero_hd.webp" alt="" width="2400" height="1014">
       <div class="copy">
         <h1>Find your<br>Specialized</h1>
-        <p>Explore ${C.bikes.length} bikes at ${esc(STORE.name)}. Choose your colour, build and size, and add the finishing touches.</p>
-        <button class="go" data-go="all">Explore all bikes</button>
+        <p>Explore ${C.bikes.length} bikes${O.products.length ? ` and ${O.products.length} Oakley eyewear styles` : ""} at ${esc(STORE.name)}. Choose your colour, build and size, and add the finishing touches.</p>
+        <button class="go" data-go="all">Explore all bikes</button>${O.products.length ? `<button class="go alt" data-go="eyewear">Explore <b>Oakley</b></button>` : ""}
       </div>
     </section>
     <h2 class="home-h">Shop by ride</h2>
