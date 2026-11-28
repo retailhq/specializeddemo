@@ -14,6 +14,7 @@
   .wrap { position: fixed; inset: 0; display: flex; flex-direction: column; }
   .top { flex: none; display: flex; align-items: center; justify-content: space-between; padding: calc(env(safe-area-inset-top) + 12px) 16px 10px;
     background: linear-gradient(180deg, rgb(0 0 0 / .75), rgb(0 0 0 / 0)); position: absolute; left: 0; right: 0; top: 0; z-index: 3; }
+  .back { font-size: 15px; font-weight: 700; margin-right: 14px; padding: 6px 12px; border: 1px solid rgb(255 255 255 / .5); border-radius: 99px; }
   .brand { font-weight: 800; letter-spacing: .32em; font-size: 18px; }
   .store { text-align: right; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: rgb(255 255 255 / .75); }
   .stage { position: relative; flex: 1; min-height: 0; background: #111; }
@@ -55,7 +56,7 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="top"><span class="brand">OAKLEY</span><span class="store" id="store"></span></div>
+  <div class="top"><span><button class="back" id="back" hidden>&#8249; Back</button><span class="brand">OAKLEY</span></span><span class="store" id="store"></span></div>
   <div class="stage" id="stage">
     <video id="video" playsinline muted></video>
     <canvas id="canvas"></canvas>
@@ -89,6 +90,8 @@ const O = window.OAKLEY || { products: [] };
 const params = new URLSearchParams(location.search);
 const $ = id => document.getElementById(id);
 $("store").textContent = params.get("store") || "Specialized Somerset West";
+// opened from the kiosk on this same device: offer a way back
+if (params.get("from") === "kiosk") { $("back").hidden = false; $("back").onclick = () => { if (history.length > 1) history.back(); else location.href = "index.html"; }; }
 
 // products/colourways that have a straight-on cut-out photo can be tried on
 const products = O.products.map(p => ({ ...p, tv: p.variants.map((v, i) => ({ ...v, i })).filter(v => v.front) })).filter(p => p.tv.length);
@@ -105,7 +108,7 @@ function setVariant(i) {
   $("name").textContent = prod.name;
   $("variant").textContent = [v.frame, v.lens].filter(Boolean).join(" / ");
   [...$("strip").children].forEach((b, k) => b.classList.toggle("on", k === vi));
-  history.replaceState(null, "", `?p=${prod.id}&v=${v.i}`);
+  history.replaceState(null, "", `?p=${prod.id}&v=${v.i}${params.get("from") ? "&from=" + params.get("from") : ""}`);
 }
 function drawStrip() {
   $("strip").innerHTML = prod.tv.map((v, k) => `<button class="sw" data-k="${k}"><img src="${v.front}" alt=""></button>`).join("");

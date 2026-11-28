@@ -882,10 +882,17 @@ $("obody").addEventListener("click", e => {
     if (Math.abs(dx) > innerWidth * .08) { const n = osel.o.variants[osel.vi].photos.length; osel.pi = (osel.pi + (dx < 0 ? 1 : -1) + n) % n; const y = $("obody").scrollTop; drawOak(); $("obody").scrollTop = y; } });
 })();
 /* ---- Virtual try-on on the customer's phone (the kiosk has no camera) ---- */
+// Does this device have a camera? The in-store kiosk doesn't (show a QR for the customer's phone);
+// a phone does (e.g. when the kiosk is opened on a phone for a demo): open the try-on right here.
+let hasCamera = false;
+(async () => { try { hasCamera = (await navigator.mediaDevices.enumerateDevices()).some(d => d.kind === "videoinput"); } catch (e) {} })();
+const isPhone = () => matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 700;
+const tryUrl = (o, ti) => `tryon.html?p=${encodeURIComponent(o.id)}&v=${ti}&from=kiosk`;
 $("otry").onclick = () => {
   const o = osel.o, v = o.variants[osel.vi];
   // our own live try-on page; falls back to the first colourway that has a try-on photo
   const ti = v.front ? osel.vi : Math.max(0, o.variants.findIndex(x => x.front));
+  if (hasCamera && isPhone()) { location.href = tryUrl(o, ti); return; }
   $("modalPanel").innerHTML = `<h2>Try them on</h2>
     <p class="muted">See them on your face with your phone. The try-on uses your phone's front camera, and nothing is recorded.</p>
     <div class="trysingle">
@@ -894,7 +901,9 @@ $("otry").onclick = () => {
         <li>Swipe through colourways and take a photo</li></ol>
     </div>
     <p class="note">Showing: ${esc(o.name)} · ${esc([o.variants[ti].frame, o.variants[ti].lens].filter(Boolean).join(" / "))}</p>
+    ${hasCamera ? `<button class="done" id="tryHere" style="background:var(--red)">Try on this device instead</button>` : ""}
     <button class="done" id="modalDone">Back</button>`;
+  const here = $("tryHere"); if (here) here.onclick = () => { location.href = tryUrl(o, ti); };
   $("modal").classList.add("on");
 };
 $("oask").onclick = () => {
