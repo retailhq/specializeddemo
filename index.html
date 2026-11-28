@@ -226,6 +226,13 @@
 
   .d-fam { margin-top: 1.6rem; font-size: .95rem; font-weight: 700; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
   .d-name { font-size: 2.5rem; line-height: 1.1; margin: .4rem 0 .6rem; }
+  .oname-row { display: flex; align-items: center; justify-content: space-between; gap: 1.6rem; margin: .2rem 0 .8rem; }
+  .oname-row .d-name { margin: 0; }
+  .trybtn { flex: none; display: flex; align-items: center; gap: .8rem; background: var(--red); color: #fff; border-radius: 99rem;
+    padding: 1.2rem 2rem; font-size: 1.25rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase;
+    box-shadow: 0 .4rem 1.2rem rgb(216 38 47 / .35); animation: trypulse 2.4s ease-in-out infinite; }
+  .trybtn svg { width: 1.9rem; height: 1.9rem; }
+  @keyframes trypulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
   .d-pitch { font-size: 1.3rem; line-height: 1.4; margin: 0 0 1rem; font-weight: 600; }
   .d-price { font-size: 1.9rem; font-weight: 700; }
   .d-price small { font-size: .8rem; font-weight: 400; color: var(--muted); letter-spacing: .08em; margin-left: .6rem; }
@@ -852,7 +859,8 @@ function drawOak() {
       ${v.photos.length > 1 ? `<button class="gnav prev" data-ostep="-1" aria-label="Previous">&#8249;</button><button class="gnav next" data-ostep="1" aria-label="Next">&#8250;</button>` : ""}</div>
     ${v.photos.length > 1 ? `<div class="thumbs">${v.photos.map((ph, i) => `<button class="thumb${i === osel.pi ? " on" : ""}" data-opi="${i}"><img src="${ph}" alt=""></button>`).join("")}</div>` : ""}
     <div class="d-fam">Oakley \u00b7 ${esc(o.kindLabel)}</div>
-    <h1 class="d-name">${esc(o.name)}</h1>
+    <div class="oname-row"><h1 class="d-name">${esc(o.name)}</h1>
+      <button class="trybtn" data-try="1"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 4 7.2 6H4a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-3.2L15 4H9zm3 4.5a4.5 4.5 0 1 1 0 9 4.5 4.5 0 0 1 0-9zm0 2a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z"/></svg>Try them on</button></div>
     ${o.lens.length ? `<div class="lens-tags">${o.lens.map(t => `<span class="${t === "Prizm" ? "pz" : ""}">${esc(t)}</span>`).join("")}</div>` : ""}
     <div class="olens"><div><b>Frame</b> ${esc(v.frame)}</div>${v.lens ? `<div><b>Lens</b> ${esc(v.lens)}</div>` : ""}</div>
     ${o.variants.length > 1 ? `<div class="opt"><h4>Colourway <span>${o.variants.length} shown${o.colours > o.variants.length ? ` of ${o.colours}` : ""}</span></h4>
@@ -863,6 +871,7 @@ function drawOak() {
 $("obody").addEventListener("click", e => {
   const t = e.target; let el;
   const keep = fn => { const y = $("obody").scrollTop; fn(); $("obody").scrollTop = y; };
+  if (t.closest("[data-try]")) return $("otry").click();
   if ((el = t.closest("[data-ovi]"))) return keep(() => { osel.vi = +el.dataset.ovi; osel.pi = 0; drawOak(); });
   if ((el = t.closest("[data-opi]"))) return keep(() => { osel.pi = +el.dataset.opi; drawOak(); });
   if ((el = t.closest("[data-ostep]"))) { const n = osel.o.variants[osel.vi].photos.length; osel.pi = (osel.pi + +el.dataset.ostep + n) % n; return keep(drawOak); }
